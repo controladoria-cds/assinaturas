@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Termos - Agente Outlook",
+  "version": "1.2.0",
+  "description": "Envia sozinho a fila de e-mails dos Termos pelo Outlook web, sem clicar em favorito.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://yegeicxbztlgkxlugcim.supabase.co/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://outlook.cloud.microsoft/mail/*",
+        "https://outlook.office.com/mail/*",
+        "https://outlook.office365.com/mail/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Termos - Agente de e-mail"
+  }
+}

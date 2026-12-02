@@ -98,10 +98,8 @@ TT.mock = {
               caixa: { pagina: sig.pagina, x: sig.x, y: sig.y, w: 166, h: 41 }, pdf_url: motivo === "aguardando_vez" || doc.status === "cancelado" ? null : arquivos[b.token], pdf_final_url: null };
           }
           if (motivo) erro(motivo, "Este documento nao pode ser assinado agora.");
-          if (b.acao === "pedir_otp") { t.otp = true; return { ok: true, expira_em: new Date(Date.now() + 600e3).toISOString(), email_mascarado: sig.email.replace(/^(.).*(@.*)$/, "$1***$2") }; }
           if (b.acao === "confirmar_assinatura") {
-            if (!/^\d{6}$/.test(String(b.otp))) erro("otp_formato", "O codigo tem 6 digitos.");
-            if (!t.otp || b.otp !== "123456") erro("otp_errado", "Codigo incorreto.");
+            if (String(b.email || "").trim().toLowerCase() !== sig.email.toLowerCase()) erro("email_errado", "O e-mail digitado nao confere com o do convite.");
             sig.estado = "assinado";
             const prox = doc.signatarios.find((s) => s.estado === "aguardando");
             if (prox && doc.ordem === "sequencial") prox.estado = "liberado";
@@ -111,7 +109,7 @@ TT.mock = {
           }
           if (b.acao === "recusar") {
             if (!String(b.motivo || "").trim()) erro("motivo_obrigatorio", "Informe o motivo da recusa.");
-            if (!t.otp || b.otp !== "123456") erro("otp_errado", "Codigo incorreto.");
+            if (String(b.email || "").trim().toLowerCase() !== sig.email.toLowerCase()) erro("email_errado", "O e-mail digitado nao confere com o do convite.");
             sig.estado = "recusado"; doc.status = "recusado"; return { ok: true };
           }
         }

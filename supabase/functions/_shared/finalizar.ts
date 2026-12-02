@@ -1,4 +1,4 @@
-// Documento concluido: gera PDF carimbado + certificado, guarda no bucket e envia a `enviar_para`.
+// Documento concluido: gera PDF carimbado + certificado, guarda no bucket e envia ao remetente (dono) e a `enviar_para`.
 import { baixar, type Db, enviarEmail, Erro, ler, linkSite } from "./util.ts";
 import { gerarFinal, type Marca } from "./pdf.ts";
 import { sha256hex } from "./regras.ts";
@@ -21,7 +21,13 @@ export async function finalizarDocumento(db: Db, documentoId: string): Promise<{
   const hash_final = await sha256hex(pdf);
   ler(await db.from("documentos").update({ pdf_final_path: path }).eq("id", d.id));
   ler(await db.rpc("registrar_auditoria", { p_doc: d.id, p_ator: "sistema", p_evento: "concluido", p_detalhe: { hash_final, pdf_final_path: path } }));
-  for (const para of d.enviar_para ?? []) {
+  const destinos = new Map<string, string>(); // minusculo -> endereco, sem repetir
+  try {
+    const dono = await db.auth.admin.getUserById(d.dono);
+    if (dono.data?.user?.email) destinos.set(dono.data.user.email.toLowerCase(), dono.data.user.email);
+  } catch (e) { console.error("e-mail do remetente indisponivel", e); } // nao derruba a finalizacao
+  for (const e of d.enviar_para ?? []) destinos.set(String(e).toLowerCase(), e);
+  for (const para of destinos.values()) {
     await enviarEmail(db, {
       dono: d.dono, para, anexo_path: path,
       assunto: `Documento assinado: ${d.titulo}`,

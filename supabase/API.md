@@ -33,9 +33,9 @@ Login e e-mail+senha em `auth.users` (compartilhado com o controle-saida-mi; sem
 
 ## `assinar` (publica) `{acao, token, ...}`; `token` = fim do link `#/assinar/<token>`
 - `abrir` -> `{pode_assinar, motivo, documento:{id,titulo,status,prazo,codigo_verificacao,hash_sha256}, signatario:{nome,email_mascarado,cpf_mascarado,estado}, caixa:{pagina,x,y,w,h}, pdf_url, pdf_final_url}`. `pdf_url` vale 5 min (null se nao for a vez). `motivo`: `aguardando_vez|ja_assinou|ja_recusou|documento_<status>`.
-- `pedir_otp` -> `{expira_em, email_mascarado}`. Erros `429 intervalo` (`espera_s`) / `429 limite_24h`. Codigo de 6 digitos, valido 10 min, vai por e-mail.
-- `confirmar_assinatura {otp}` -> `{concluido, pdf_final_gerado, codigo_verificacao}`. Erros `422`: `otp_formato|otp_inexistente|otp_usado|otp_expirado|otp_bloqueado` (5 tentativas) e `otp_errado` (`restantes`); `409 documento_alterado` (hash nao confere); `409 estado_invalido`.
-- `recusar {motivo, otp}` (ambos obrigatorios; o OTP segue as mesmas regras de `confirmar_assinatura`, peca com `pedir_otp`) -> `{ok}`; encerra o documento.
+- (sem `pedir_otp`: o codigo por e-mail foi removido; a confirmacao e o `email` digitado pelo signatario, que precisa bater com o do convite.)
+- `confirmar_assinatura {email}` -> `{concluido, pdf_final_gerado, codigo_verificacao}`. Erro `422 email_errado`; `409 documento_alterado` (hash nao confere); `409 estado_invalido`.
+- `recusar {motivo, email}` (ambos obrigatorios; `email` confere com o do convite, como em `confirmar_assinatura`) -> `{ok}`; encerra o documento.
 - Qualquer acao: `404 link_invalido`; `409 <motivo>` se nao puder assinar.
 
 ## `verificar` (publica)

@@ -1,0 +1,122 @@
+(() => {
+  if (!/^\/mail\//.test(location.pathname) || /deeplink/.test(location.pathname) || window.top !== window) return;
+  if (window.__ttAg) return;
+  window.__ttAg = true;
+  const INTERVALO_MS = 5000;
+  let avisou = false, ocupado = false, precisaClique = false, modo = 'iframe', frame = null, popup = null, parado = false;
+  let ultimo = Date.now();
+  const enviados = new Set();
+  chrome.storage.local.set({ owaOrigem: location.origin });
+  const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ate = async (fn, ms) => { const fim = Date.now() + ms; while (Date.now() < fim) { try { const v = fn(); if (v) return v; } catch (e) {} await esperar(300); } return null; };
+  const rot = (e) => (e.getAttribute('aria-label') || '').trim();
+  const achar = (d, sel, rx) => [...d.querySelectorAll(sel)].find((e) => rx.test(rot(e)));
+  const RX_CORPO = /^(Corpo da mensagem|Message body)$/, RX_ENVIAR = /^(Enviar|Send)$/, RX_ASSUNTO = /^(Assunto|Add a subject)$/, RX_PARA = /^(Para|To)$/;
+  const contar = (d, n) => d.body.textContent.split(n).length - 1;
+
+  const fila = async (corpo) => {
+    const res = await chrome.runtime.sendMessage({ tipo: 'fila', corpo });
+    if (!res) throw new Error('extensao sem resposta');
+    if (res.erro === 'SEM_CHAVE') throw new Error('SEM_CHAVE');
+    if (res.status === 401) throw new Error('CHAVE_INVALIDA');
+    if (res.status !== 200 || !res.json) throw new Error('fila ' + (res.status || res.erro));
+    return res.json;
+  };
+
+  const janela = () => {
+    if (modo === 'iframe') {
+      if (!frame) {
+        frame = document.createElement('iframe');
+        frame.style.cssText = 'position:fixed;left:-9999px;top:0;width:1100px;height:800px;border:0';
+        document.body.appendChild(frame);
+      }
+      return frame.contentWindow;
+    }
+    return popup;
+  };
+
+  // true = enviado e confirmado; false = cliquei em Enviar mas nao confirmei; lanca = falhou ANTES de clicar.
+  const enviarUI = async (m) => {
+    const para = String(m.para).split(/[;,]/).map((s) => s.trim()).filter(Boolean).join(';');
+    const url = location.origin + '/mail/deeplink/compose?to=' + encodeURIComponent(para) + '&subject=' + encodeURIComponent(m.assunto) + '&body=' + encodeURIComponent(m.corpo);
+    if (url.length > 7500) throw new Error('Mensagem longa demais para o link de redacao');
+    const w = janela();
+    w.location.replace('about:blank'); await esperar(500); w.location.replace(url);
+    const d = await ate(() => { const dd = w.document; return achar(dd, '[contenteditable]', RX_CORPO) && achar(dd, 'button', RX_ENVIAR) ? dd : null; }, 30000);
+    if (!d) throw new Error('JANELA');
+    if (!(await ate(() => { const a = achar(d, 'input', RX_ASSUNTO); return a && a.value === m.assunto; }, 10000))) throw new Error('Assunto nao foi preenchido');
+    if (!(await ate(() => /@/.test(achar(d, '[contenteditable]', RX_PARA).textContent), 10000))) throw new Error('Destinatario nao foi preenchido');
+    if (m.anexo) {
+      const bin = atob(m.anexo.b64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const dt = new w.DataTransfer(); dt.items.add(new w.File([bytes], m.anexo.nome, { type: 'application/pdf' }));
+      const antes = contar(d, m.anexo.nome);
+      let entrou = false;
+      for (const inp of [...d.querySelectorAll('input[type=file]')].filter((i) => !/image/i.test(i.accept || ''))) {
+        inp.files = dt.files; inp.dispatchEvent(new w.Event('change', { bubbles: true }));
+        if (await ate(() => contar(d, m.anexo.nome) > antes, 8000)) { entrou = true; break; }
+      }
+      if (!entrou) throw new Error('Anexo nao entrou na mensagem');
+      await esperar(2500);
+    }
+    const bt = achar(d, 'button', RX_ENVIAR);
+    if (!bt) throw new Error('Botao Enviar sumiu');
+    if (!(await ate(() => !bt.disabled && bt.getAttribute('aria-disabled') !== 'true', 8000))) throw new Error('Botao Enviar desabilitado');
+    bt.click();
+    return !!(await ate(() => !achar(w.document, '[contenteditable]', RX_CORPO), 20000));
+  };
+
+  const badge = document.createElement('div');
+  const txt = document.createElement('span'), x = document.createElement('span');
+  x.textContent = '  [pausar]'; x.style.cssText = 'margin-left:8px;text-decoration:underline;cursor:pointer';
+  badge.append(txt, x);
+  badge.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;color:#fff;padding:6px 10px;border-radius:6px;font:12px sans-serif';
+  const estado = (t, cor) => { txt.textContent = t; badge.style.background = cor; };
+  estado('Termos: agente ligado', '#0a6');
+  document.body.appendChild(badge);
+  x.onclick = (e) => { e.stopPropagation(); parado = !parado; x.textContent = parado ? '  [retomar]' : '  [pausar]'; estado(parado ? 'Termos: pausado' : 'Termos: agente ligado', parado ? '#666' : '#0a6'); };
+  txt.onclick = () => {
+    if (!precisaClique) return;
+    popup = window.open('about:blank', 'ttcompose', 'width=1000,height=800');
+    if (!popup) { alert('O navegador bloqueou a janela. Permita popups para o Outlook e clique de novo.'); return; }
+    precisaClique = false; estado('Termos: enviando...', '#0a6'); ciclo();
+  };
+
+  const ciclo = async () => {
+    if (ocupado || precisaClique || parado) return;
+    if (modo === 'popup' && (!popup || popup.closed)) { precisaClique = true; estado('Termos: e-mails na fila. Clique aqui para enviar', '#c60'); return; }
+    ocupado = true;
+    try {
+      const res = await fila({ acao: 'listar' });
+      for (const it of res.itens || []) {
+        const id = String(it.id);
+        try {
+          if (!enviados.has(id)) {
+            let r;
+            try { r = await enviarUI(it); }
+            catch (e) {
+              if (e.message === 'JANELA' && modo === 'iframe') { modo = 'popup'; if (frame) { frame.remove(); frame = null; } precisaClique = true; estado('Termos: e-mails na fila. Clique aqui para enviar', '#c60'); break; }
+              if (e.message === 'JANELA') { precisaClique = true; estado('Termos: janela de redacao falhou. Clique aqui para tentar', '#c60'); break; }
+              await fila({ acao: 'erro', id, erro: String(e.message).slice(0, 250) }); continue;
+            }
+            if (!r) { await fila({ acao: 'erro', id, erro: 'Clicou em Enviar mas nao confirmei; confira Itens Enviados' }); continue; }
+            enviados.add(id);
+          }
+          await fila({ acao: 'ok', id });
+          enviados.delete(id);
+        } catch (e) { if (e.message === 'CHAVE_INVALIDA') throw e; }
+      }
+      if ((res.itens || []).length || precisaClique) ultimo = Date.now();
+      else if (Date.now() - ultimo > 10 * 60 * 1000) chrome.runtime.sendMessage({ tipo: 'vazio' });   // se esta aba foi aberta pela extensao, ela fecha
+      if (!precisaClique) { avisou = false; estado('Termos: agente ligado', '#0a6'); }
+    } catch (e) {
+      if (e.message === 'SEM_CHAVE') estado('Termos: cole a chave no icone da extensao', '#c60');
+      else if (e.message === 'CHAVE_INVALIDA') estado('Termos: chave invalida. Cole outra no icone da extensao', '#c60');
+      else if (!avisou) { avisou = true; estado('Termos: sem conexao com o servidor (' + e.message + ')', '#c60'); }
+    } finally { ocupado = false; }
+  };
+  chrome.runtime.onMessage.addListener((m) => { if (m && m.tipo === 'ciclo') ciclo(); });
+  chrome.runtime.sendMessage({ tipo: 'viva' });
+  setInterval(ciclo, INTERVALO_MS);
+  ciclo();
+})();

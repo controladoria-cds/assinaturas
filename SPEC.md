@@ -30,7 +30,7 @@ tests/ (Deno: regras puras; SQL: imutabilidade)   README.md   RELATORIO.md
 
 ## Edge Functions (Deno; `verify_jwt` false só nas públicas)
 Públicas (autenticadas por token do link, nunca JWT): corpo JSON `{acao, token, ...}`.
-- `assinar` ações: `abrir` (valida token por hash, prazo, ordem sequencial → devolve doc, signatário, caixa, URL assinada do PDF 5 min), `pedir_otp` (regras 60 s/10 por 24 h; enfileira e-mail), `confirmar_assinatura {otp}` (5 tentativas/10 min; calcula hash do PDF no servidor e compara com `documentos.hash_sha256`; grava `assinaturas`+auditoria; libera próximo; se completo gera PDF carimbado com pdf-lib + certificado em PDF e envia a `enviar_para`), `recusar {motivo}` (motivo obrigatório; recusa encerra o documento).
+- `assinar` ações: `abrir` (valida token por hash, prazo, ordem sequencial → devolve doc, signatário, caixa, URL assinada do PDF 5 min), `confirmar_assinatura {email}` (sem codigo por e-mail: o signatario digita o proprio e-mail, que deve bater com o do convite), (5 tentativas/10 min; calcula hash do PDF no servidor e compara com `documentos.hash_sha256`; grava `assinaturas`+auditoria; libera próximo; se completo gera PDF carimbado com pdf-lib + certificado em PDF e envia a `enviar_para`), `recusar {motivo}` (motivo obrigatório; recusa encerra o documento).
 - `verificar {codigo}` público: retorna só nome do documento, status, signatários/horários e hash; `validar_hash {sha256}`.
 Staff (JWT + `eh_staff`):
 - `enviar {documento_id}`: gera tokens (guarda só SHA-256; devolve links UMA vez), enfileira convites (sequencial: só o 1º), status→pendente. `lembrar {documento_id}`, `cancelar {documento_id, motivo}`.
