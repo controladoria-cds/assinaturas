@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Termos - Agente Outlook",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Envia sozinho a fila de e-mails dos Termos pelo Outlook web, sem clicar em favorito.",
   "permissions": [
     "storage",

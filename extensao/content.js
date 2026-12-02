@@ -48,16 +48,40 @@
     if (!(await ate(() => { const a = achar(d, 'input', RX_ASSUNTO); return a && a.value === m.assunto; }, 10000))) throw new Error('Assunto nao foi preenchido');
     if (!(await ate(() => /@/.test(achar(d, '[contenteditable]', RX_PARA).textContent), 10000))) throw new Error('Destinatario nao foi preenchido');
     if (m.anexo) {
-      const bin = atob(m.anexo.b64), bytes = new Uint8Array(bin.length);
+      const nome = m.anexo.nome, bin = atob(m.anexo.b64), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const dt = new w.DataTransfer(); dt.items.add(new w.File([bytes], m.anexo.nome, { type: 'application/pdf' }));
-      const antes = contar(d, m.anexo.nome);
-      let entrou = false;
+      const dt = new w.DataTransfer(); dt.items.add(new w.File([bytes], nome, { type: 'application/pdf' }));
+      const antes = contar(d, nome);
+      const entrou = (ms) => ate(() => contar(d, nome) > antes || [...d.querySelectorAll('[aria-label],[title]')].some((e) => (e.getAttribute('aria-label') || e.title || '').includes(nome)), ms);
+      const tentativas = [];
+      // 1) coloca o arquivo nos inputs de arquivo ja presentes na tela
       for (const inp of [...d.querySelectorAll('input[type=file]')].filter((i) => !/image/i.test(i.accept || ''))) {
         inp.files = dt.files; inp.dispatchEvent(new w.Event('change', { bubbles: true }));
-        if (await ate(() => contar(d, m.anexo.nome) > antes, 8000)) { entrou = true; break; }
+        if (await entrou(4000)) { tentativas.length = 0; break; }
       }
-      if (!entrou) throw new Error('Anexo nao entrou na mensagem');
+      if (await entrou(500)) tentativas.length = 0; else tentativas.push('inputs');
+      // 2) solta o arquivo sobre a mensagem, como arrastar e soltar
+      if (tentativas.length) {
+        const alvo = achar(d, '[contenteditable]', RX_CORPO);
+        for (const t of ['dragenter', 'dragover', 'drop']) alvo.dispatchEvent(new w.DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt }));
+        if (await entrou(6000)) tentativas.length = 0; else tentativas.push('soltar');
+      }
+      // 3) Anexar arquivo > Procurar neste computador, capturando o input que o Outlook tenta abrir
+      if (tentativas.length) {
+        const orig = w.HTMLInputElement.prototype.click; let cap = null;
+        w.HTMLInputElement.prototype.click = function () { if (this.type === 'file') { cap = this; return; } return orig.apply(this, arguments); };
+        try {
+          const bt = achar(d, 'button', /^(Anexar arquivo|Attach file)$/);
+          if (bt) {
+            bt.click();
+            const item = await ate(() => [...d.querySelectorAll('[role=menuitem],button')].find((e) => /Procurar neste computador|Browse this computer|Computador/i.test(rot(e) + ' ' + e.textContent)), 3000);
+            if (item) item.click();
+            if (await ate(() => cap, 3000)) { cap.files = dt.files; cap.dispatchEvent(new w.Event('change', { bubbles: true })); }
+          }
+        } finally { w.HTMLInputElement.prototype.click = orig; }
+        if (await entrou(6000)) tentativas.length = 0; else tentativas.push('menu');
+      }
+      if (tentativas.length) throw new Error('Anexo nao entrou (testei: ' + tentativas.join(', ') + ')');
       await esperar(2500);
     }
     const bt = achar(d, 'button', RX_ENVIAR);
