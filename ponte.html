@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ponte Termos</title>
+</head>
+<body style="font:14px sans-serif;margin:16px">
+<p><strong>Ponte do agente de e-mail.</strong></p>
+<p>Deixe esta janela aberta enquanto o favorito estiver ligado no Outlook.</p>
+<script>
+// Repassa chamadas da fila do Outlook web (que bloqueia o Supabase por CSP). So aceita mensagens da janela que abriu esta (window.opener), de origens do Outlook.
+const URL_FILA = "https://yegeicxbztlgkxlugcim.supabase.co/functions/v1/fila";
+const ORIGENS = ["https://outlook.cloud.microsoft", "https://outlook.office.com", "https://outlook.office365.com", "https://outlook.live.com"];
+addEventListener("message", async (e) => {
+  if (!ORIGENS.includes(e.origin) || e.source !== window.opener) return;
+  const d = e.data || {};
+  if (d.tipo === "ping") { e.source.postMessage({ tipo: "pong" }, e.origin); return; }
+  if (d.tipo !== "fila") return;
+  let res;
+  try {
+    const r = await fetch(URL_FILA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d.corpo) });
+    res = { status: r.status, json: await r.json().catch(() => null) };
+  } catch (err) { res = { status: 0, erro: String(err.message) }; }
+  e.source.postMessage({ tipo: "resp", n: d.n, res }, e.origin);
+});
+</script>
+</body>
+</html>
