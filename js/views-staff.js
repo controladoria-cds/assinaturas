@@ -171,9 +171,9 @@ TT.V = TT.V || {};
         <ul class="links">${links.map((l) => h`<li><strong>${l.nome || nome(l.signatario_id)}</strong>${copiavel(l.link || TT.u.linkAssinar(l.token), l.nome || nome(l.signatario_id))}</li>`)}</ul></div></section>` : ""}
       <div id="editor-sig" hidden></div>
       <section class="cartao cartao-largo" aria-labelledby="t-sig"><div class="cartao-cab c-azul">${icone("i-pessoa")}<h2 id="t-sig">Signatários</h2></div>
-        <table><thead><tr><th scope="col">#</th><th scope="col">Signatário</th><th scope="col" class="col-sec">CPF</th><th scope="col" class="col-sec">Posição</th><th scope="col">Status</th></tr></thead><tbody>
+        <table><thead><tr><th scope="col">#</th><th scope="col">Signatário</th><th scope="col" class="col-sec">CPF</th><th scope="col" class="col-sec">Posição</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead><tbody>
         ${sigs.map((s) => h`<tr><td>${s.ordem}</td><td>${s.nome}<br><span class="ajuda">${s.email}</span></td><td class="col-sec">${s.cpf || "-"}</td>
-          <td class="col-sec">${s.pagina ? "Pág. " + s.pagina : "Padrão"}</td><td>${st(SIG, s.estado)}${s.estado === "assinado" && ipIgual.has(s.id) ? h`<br><span class="aviso-ip">Assinado do mesmo IP de quem criou o documento. Confira com o signatário.</span>` : ""}</td></tr>`)}</tbody></table></section>
+          <td class="col-sec">${s.pagina ? "Pág. " + s.pagina : "Padrão"}</td><td>${st(SIG, s.estado)}${s.estado === "assinado" && ipIgual.has(s.id) ? h`<br><span class="aviso-ip">Assinado do mesmo IP de quem criou o documento. Confira com o signatário.</span>` : ""}</td><td>${d.status === "pendente" && s.estado === "liberado" ? h`<button class="btn btn-peq" data-reenviar="${s.id}" aria-label="Reenviar o convite para ${s.nome}">Reenviar</button>` : ""}</td></tr>`)}</tbody></table></section>
       <section class="cartao cartao-largo" aria-labelledby="t-ver"><div class="cartao-cab">${icone("i-validar")}<h2 id="t-ver">Verificação</h2></div>
         <div class="cartao-corpo"><div class="grade" style="grid-template-columns:1fr 1fr"><div><span class="rotulo">Código</span><span class="valor">${d.codigo_verificacao || "-"}</span></div>
         <div><span class="rotulo">Página pública</span><span class="valor"><a href="#/verificar/${d.codigo_verificacao}">Abrir</a></span></div></div>
@@ -195,6 +195,10 @@ TT.V = TT.V || {};
     });
     liga("#refinalizar", async () => { await api().fn("enviar", { acao: "refinalizar", documento_id: d.id }); TT.msg("PDF final gerado."); TT.V.detalhe(p, q, el); });
     liga("#lembrar", async () => { await api().fn("enviar", { acao: "lembrar", documento_id: d.id }); TT.msg("Lembretes enfileirados."); });
+    document.querySelectorAll("[data-reenviar]").forEach((b) => b.addEventListener("click", TT.acao(b, async () => {
+      await api().fn("enviar", { acao: "reenviar", documento_id: d.id, signatario_id: b.dataset.reenviar });
+      TT.msg("Convite reenviado. Chega em instantes pelo Outlook.");
+    })));
     liga("#editar", async () => {
       const editaveis = sigs.filter((s) => !["assinado", "recusado"].includes(s.estado));
       if (!editaveis.length) return TT.msg("Todos já assinaram ou recusaram: não há o que editar.", "error");

@@ -75,6 +75,7 @@ TT.mock = {
           const d = docs.find((x) => x.id === b.documento_id);
           if (b.acao === "lembrar") return { ok: true, enviados: d.signatarios.filter((s) => s.estado === "liberado").length };
           if (b.acao === "cancelar") { d.status = "cancelado"; return { ok: true }; }
+          if (b.acao === "reenviar") return { ok: true };
           if (b.acao === "editar_signatario") {
             const s = d.signatarios.find((x) => x.id === b.signatario_id);
             if (!s || ["assinado", "recusado"].includes(s.estado)) erro("signatario_final", "Quem ja assinou ou recusou nao pode ser alterado.");

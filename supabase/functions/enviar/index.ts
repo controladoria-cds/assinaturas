@@ -1,4 +1,4 @@
-// Staff (verify_jwt=true no gateway + checagem de perfil aqui). Acoes: enviar (padrao), lembrar, cancelar, refinalizar, editar_signatario.
+// Staff (verify_jwt=true no gateway + checagem de perfil aqui). Acoes: enviar (padrao), lembrar, cancelar, refinalizar, editar_signatario, reenviar.
 import { baixar, cfg, enviarConvite, Erro, ipDe, ler, linkSite, servir } from "../_shared/util.ts";
 import { finalizarDocumento } from "../_shared/finalizar.ts";
 import { cpfValido, prazoVencido, sha256hex, tokenSignatario } from "../_shared/regras.ts";
@@ -81,6 +81,18 @@ servir(async (req, c, db) => {
       const reenviado = d.status === "pendente" && s.estado === "liberado" && mudouEmail;
       if (reenviado) await enviarConvite(db, d, { id: s.id, nome, email });
       return { ok: true, reenviado };
+    }
+
+    case "reenviar": { // reenvia o convite (nao o lembrete) a UM signatario que ja foi liberado; sem a trava de 1 h do lembrete, so 60 s contra clique duplo
+      if (d.status !== "pendente") throw new Erro(409, "status_invalido");
+      const s = (await sigs()).find((x: any) => x.id === String(c.signatario_id ?? ""));
+      if (!s) throw new Erro(404, "signatario_nao_encontrado");
+      if (s.estado !== "liberado") throw new Erro(409, "signatario_nao_liberado", "So quem esta liberado para assinar recebe o convite de novo.");
+      if (s.lembrete_em && Date.now() - new Date(s.lembrete_em).getTime() < 60e3) throw new Erro(429, "aguarde", "Aguarde 1 minuto para reenviar de novo.");
+      await enviarConvite(db, d, s);
+      ler(await db.from("signatarios").update({ lembrete_em: new Date().toISOString() }).eq("id", s.id));
+      await audit("convite_reenviado", { signatario_id: s.id, email: s.email });
+      return { ok: true };
     }
 
     case "cancelar": {
