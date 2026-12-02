@@ -18,7 +18,7 @@ TT.V = TT.V || {};
           <div class="campo"><label for="l-titulo">Treinamento / título do lote</label><input id="l-titulo" name="titulo" autocomplete="off" required maxlength="160"></div>
           <div class="campo"><label for="l-modelo">Modelo de termo</label><select id="l-modelo" name="modelo_id" autocomplete="off">${vigentes.map((m) => h`<option value="${m.id}">${m.nome} (v${m.versao})</option>`)}</select>
             ${vigentes.length ? "" : h`<div class="erro">Cadastre um modelo antes em <a href="#/modelos">Modelos de termo</a>.</div>`}</div>
-          <div class="campo"><label for="l-csv">Planilha (.csv)</label><input id="l-csv" name="planilha" aria-describedby="ajuda-csv" type="file" accept=".csv,text/csv">
+          <div class="campo"><label for="l-csv">Planilha (.csv)</label><input id="l-csv" name="planilha" aria-describedby="ajuda-csv" type="file" accept=".csv">
             <div class="ajuda" id="ajuda-csv">Colunas obrigatórias: nome, email. Opcional: cpf. As demais colunas viram variáveis do modelo, por exemplo {{turma}}. Se a planilha está em Excel, use Salvar como CSV.</div></div>
           <div class="campo"><label for="l-prazo">Prazo para assinar</label><input id="l-prazo" name="prazo" type="date" autocomplete="off"></div>
           <div class="campo"><label for="l-tags">Tags</label><input id="l-tags" name="tags" autocomplete="off" placeholder="Ex.: NR‑35, Turma A…"></div>

@@ -203,25 +203,35 @@ if (raiz && arquivo) {
       if (meu !== token) return;
       const larg = Math.min(painel.clientWidth || 700, 760);
       const escala = window.devicePixelRatio || 1;
+      // Desenha a página só quando ela chega perto da área visível (PDF grande não trava a tela).
+      const obs = new IntersectionObserver((es) => es.forEach((e) => {
+        if (e.isIntersecting) { obs.unobserve(e.target); paginas[Number(e.target.dataset.pagina) - 1].render(); }
+      }), { root: painel, rootMargin: "600px 0px" });
       for (let n = 1; n <= doc.numPages; n++) {
         const pg = await doc.getPage(n);
-        if (meu !== token) return;
+        if (meu !== token) { obs.disconnect(); return; }
+        if (n % 5 === 0) { dizer(`Lendo o PDF… página ${n} de ${doc.numPages}`); await new Promise((r) => setTimeout(r)); } // devolve o controle à tela
         const v1 = pg.getViewport({ scale: 1 });
         const vp = pg.getViewport({ scale: (larg / v1.width) * escala });
         const wrap = document.createElement("div");
         wrap.className = "pos-pagina";
         wrap.style.aspectRatio = `${v1.width} / ${v1.height}`;
         wrap.dataset.pagina = n;
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.floor(vp.width);
-        canvas.height = Math.floor(vp.height);
-        canvas.setAttribute("aria-label", `Página ${n} de ${doc.numPages}. Clique para posicionar a assinatura.`);
-        wrap.append(canvas);
-        const p = { n, wrap, canvas, wPt: v1.width, hPt: v1.height };
+        const p = { n, wrap, canvas: null, wPt: v1.width, hPt: v1.height };
+        p.render = () => {
+          if (p.canvas) return;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.floor(vp.width);
+          canvas.height = Math.floor(vp.height);
+          canvas.setAttribute("aria-label", `Página ${n} de ${doc.numPages}. Clique para posicionar a assinatura.`);
+          wrap.prepend(canvas);
+          p.canvas = canvas;
+          pg.render({ canvasContext: canvas.getContext("2d"), viewport: vp });
+        };
         wrap.addEventListener("click", (e) => colocar(e, p));
         paginas.push(p);
         painel.append(wrap);
-        await pg.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+        obs.observe(wrap);
       }
       painel.removeAttribute("aria-busy");
       if (aoCarregar) aoCarregar(paginas, linhas);

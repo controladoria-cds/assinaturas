@@ -60,3 +60,6 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 }
 
 .docs .doc { content-visibility: auto; contain-intrinsic-size: auto 84px; }
+
+.campo.solta { border: 2px dashed var(--linha); border-radius: var(--raio); padding: 12px; }
+.campo.solta.arrastando { border-color: var(--tinta); background: var(--linha-2); }

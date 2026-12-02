@@ -83,7 +83,7 @@ TT.V = TT.V || {};
         <section class="cartao" aria-labelledby="t-doc"><div class="cartao-cab c-cinza">${icone("i-doc")}<h2 id="t-doc">Documento</h2></div>
           <div class="cartao-corpo">
             <div class="campo"><label for="id_titulo">Título</label><input id="id_titulo" name="titulo" autocomplete="off" required maxlength="200"></div>
-            <div class="campo"><label for="id_arquivo">Arquivo PDF</label><input id="id_arquivo" name="arquivo" type="file" accept="application/pdf" required></div>
+            <div class="campo"><label for="id_arquivo">Arquivo PDF</label><input id="id_arquivo" name="arquivo" type="file" accept=".pdf" aria-describedby="ajuda-arquivo" required><div class="ajuda" id="ajuda-arquivo">Escolha o arquivo ou arraste o PDF para esta área. Máximo de 20&nbsp;MB.</div></div>
             <div class="campo"><label for="id_ordem">Ordem de assinatura</label><select id="id_ordem" name="ordem" autocomplete="off"><option value="sequencial">Em sequência (um de cada vez)</option><option value="paralela">Em paralelo (todos juntos)</option></select></div>
             <div class="campo"><label for="id_prazo">Prazo</label><input id="id_prazo" name="prazo" type="date" autocomplete="off"></div>
             <div class="campo"><label for="id_tags">Tags</label><input id="id_tags" name="tags" autocomplete="off" aria-describedby="ajuda-tags" placeholder="Ex.: NR‑35, Turma A…"><div class="ajuda" id="ajuda-tags">Separe por vírgula.</div></div>
@@ -95,6 +95,21 @@ TT.V = TT.V || {};
         <div class="acoes"><button class="btn btn-acao" id="criar">Criar documento</button><a class="btn" href="#/">Cancelar</a></div>
       </form>`);
     TT.posicionar();
+    // Arrastar e soltar: alternativa ao seletor de arquivos do sistema (que pode demorar para abrir).
+    const entrada = $("#id_arquivo"), zona = entrada.closest(".campo"), info = $("#ajuda-arquivo"), dica = info.textContent;
+    zona.classList.add("solta");
+    ["dragenter", "dragover"].forEach((ev) => zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.add("arrastando"); }));
+    ["dragleave", "drop"].forEach((ev) => zona.addEventListener(ev, () => zona.classList.remove("arrastando")));
+    zona.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const f = [...e.dataTransfer.files].find((x) => x.type === "application/pdf" || /\.pdf$/i.test(x.name));
+      if (!f) { TT.limparErros(zona); TT.campoErro(entrada, "Solte um arquivo PDF."); return; }
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      entrada.files = dt.files;
+      entrada.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    entrada.addEventListener("change", () => { const f = entrada.files[0]; info.textContent = f ? `Selecionado: ${f.name} (${(f.size / 1048576).toFixed(1)}\u00a0MB).` : dica; });
     TT.sujo = () => !!($("#id_titulo") && ($("#id_titulo").value.trim() || ($("#id_arquivo").files || []).length || $("#id_tags").value.trim() || $("#id_enviar").value.trim() ||
       [...document.querySelectorAll(".linha-sig [name=nome], .linha-sig [name=email], .linha-sig [name=cpf]")].some((i) => i.value.trim())));
     const erros = $("#erros");
@@ -284,7 +299,7 @@ TT.V = TT.V || {};
     TT.titulo("Validar documento");
     mostrar(el, h`<div class="cabeca"><h1>Validar documento</h1></div>
       <section class="cartao" aria-labelledby="t-val"><div class="cartao-cab c-cinza">${icone("i-validar")}<h2 id="t-val">Conferir arquivo</h2></div><div class="cartao-corpo">
-        <form class="folha-form" id="form-val" style="border:0;padding:0;margin:0"><div class="campo"><label for="pdf">PDF a conferir</label><input id="pdf" name="pdf" aria-describedby="ajuda-pdf" type="file" accept="application/pdf" required>
+        <form class="folha-form" id="form-val" style="border:0;padding:0;margin:0"><div class="campo"><label for="pdf">PDF a conferir</label><input id="pdf" name="pdf" aria-describedby="ajuda-pdf" type="file" accept=".pdf" required>
         <div class="ajuda" id="ajuda-pdf">Compara a impressão digital (SHA‑256) do arquivo, calculada neste navegador, com os documentos e certificados registrados. O arquivo não sai do seu computador.</div></div>
         <div class="acoes"><button class="btn btn-acao" id="validar">Validar</button></div></form></div></section>
       <div id="resultado" aria-live="polite"></div>`);
