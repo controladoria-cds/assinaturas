@@ -1,0 +1,16 @@
+project_id = "termos-treinamento-spa"
+
+# Publicas: autenticam pelo token do link / chave do agente, nunca por JWT.
+[functions.assinar]
+verify_jwt = false
+[functions.verificar]
+verify_jwt = false
+[functions.fila]
+verify_jwt = false
+# Staff: JWT do Supabase Auth.
+[functions.enviar]
+verify_jwt = true
+# Admin do Termos: cria/altera acesso (confere perfis_termos admin+staff no codigo). Se as chaves novas do Supabase
+# rejeitarem o JWT no gateway (como no controle-saida-mi), publique com "Verify JWT" desligado: a function valida o token sozinha.
+[functions.termos_usuarios]
+verify_jwt = true

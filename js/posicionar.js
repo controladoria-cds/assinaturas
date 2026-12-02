@@ -1,0 +1,249 @@
+// Posicionar assinatura: PDF visível, uma caixa 166x41 pt por signatário (pagina/x/y nos hidden de cada linha).
+// Adaptado para SPA: window.TT.posicionar(aoCarregar) inicia no DOM atual; raiz._pags() devolve as paginas (wPt/hPt).
+window.TT = window.TT || {};
+window.TT.posicionar = function (aoCarregar) {
+const raiz = document.getElementById("posicionar");
+const arquivo = document.getElementById("id_arquivo");
+
+if (raiz && arquivo) {
+  raiz._pags = () => paginas;
+  const BOX_W = 166, BOX_H = 41;
+  const chips = document.getElementById("pos-chips");
+  const estado = document.getElementById("pos-estado");
+  const painel = document.getElementById("pos-paginas");
+  const linhas = [...document.querySelectorAll(".linha-sig")].map((el, i) => ({
+    i,
+    el,
+    nome: el.querySelector('[name="nome"]'),
+    email: el.querySelector('[name="email"]'),
+    pagina: el.querySelector('[name="pagina"]'),
+    x: el.querySelector('[name="x"]'),
+    y: el.querySelector('[name="y"]'),
+    caixa: null,
+  }));
+  let paginas = []; // { n, wrap, wPt, hPt }
+  let ativo = -1;
+  let pagSel = 1;
+  let token = 0;
+
+  const rotulo = (l) => l.nome.value.trim() || l.email.value.trim();
+  const preenchida = (l) => rotulo(l) !== "";
+  const num = (v) => (v === "" || v == null ? NaN : Number(v));
+  const tem = (l) => Number.isFinite(num(l.pagina.value)) && Number.isFinite(num(l.x.value)) && Number.isFinite(num(l.y.value));
+  const clamp = (v, max) => Math.min(Math.max(v, 0), max);
+  const dizer = (msg, erro = false) => {
+    estado.textContent = msg;
+    estado.hidden = !msg;
+    estado.setAttribute("role", erro ? "alert" : "status");
+    estado.classList.toggle("pos-erro", erro);
+  };
+
+  function grava(l, pagina, x, y) {
+    const p = paginas[pagina - 1];
+    const fx = BOX_W / p.wPt, fy = BOX_H / p.hPt;
+    l.pagina.value = String(pagina);
+    l.x.value = clamp(x, 1 - fx).toFixed(4);
+    l.y.value = clamp(y, 1 - fy).toFixed(4);
+    desenha(l);
+    chipsRender();
+  }
+
+  function limpa(l) {
+    l.pagina.value = l.x.value = l.y.value = "";
+    desenha(l);
+    chipsRender();
+  }
+
+  function desenha(l) {
+    if (l.caixa) { l.caixa.remove(); l.caixa = null; }
+    const p = paginas[num(l.pagina.value) - 1];
+    if (!p || !preenchida(l) || !tem(l)) return;
+    const c = document.createElement("div");
+    c.className = `pos-caixa cor-${l.i % 6}`;
+    c.tabIndex = 0;
+    c.setAttribute("role", "button");
+    c.style.left = `${num(l.x.value) * 100}%`;
+    c.style.top = `${num(l.y.value) * 100}%`;
+    c.style.width = `${(BOX_W / p.wPt) * 100}%`;
+    c.style.height = `${(BOX_H / p.hPt) * 100}%`;
+    c.innerHTML = '<b class="pos-num"></b><span class="pos-nome"></span>';
+    c.querySelector(".pos-num").textContent = l.i + 1;
+    c.querySelector(".pos-nome").textContent = rotulo(l);
+    c.setAttribute("aria-label", `Assinatura de ${rotulo(l)}, ordem ${l.i + 1}, página ${l.pagina.value}. Use as setas para mover; Delete remove.`);
+    c.classList.toggle("ativa", l.i === ativo);
+    c.addEventListener("focus", () => escolher(l.i, false));
+    c.addEventListener("keydown", (e) => teclado(e, l));
+    c.addEventListener("pointerdown", (e) => arrastar(e, l, p, c));
+    p.wrap.append(c);
+    l.caixa = c;
+  }
+
+  function teclado(e, l) {
+    const passo = e.shiftKey ? 0.05 : 0.01;
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (d) {
+      e.preventDefault();
+      grava(l, num(l.pagina.value), num(l.x.value) + d[0] * passo, num(l.y.value) + d[1] * passo);
+      l.caixa.focus();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      escolher(l.i, false); // seleciona este signatário (setas movem, Delete remove)
+    } else if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      limpa(l);
+    }
+  }
+
+  // Arrasta a caixa; mantém o deslocamento do ponteiro dentro dela.
+  function arrastar(e, l, p, c) {
+    if (e.button > 0) return;
+    e.preventDefault();
+    escolher(l.i, false);
+    const r = p.wrap.getBoundingClientRect();
+    const cr = c.getBoundingClientRect();
+    const dx = e.clientX - cr.left, dy = e.clientY - cr.top;
+    c.setPointerCapture(e.pointerId);
+    c.classList.add("arrastando");
+    const mover = (ev) => {
+      c.style.left = `${clamp((ev.clientX - dx - r.left) / r.width, 1 - BOX_W / p.wPt) * 100}%`;
+      c.style.top = `${clamp((ev.clientY - dy - r.top) / r.height, 1 - BOX_H / p.hPt) * 100}%`;
+    };
+    const fim = (ev) => {
+      c.removeEventListener("pointermove", mover);
+      c.removeEventListener("pointerup", fim);
+      c.removeEventListener("pointercancel", fim);
+      c.classList.remove("arrastando");
+      grava(l, p.n, (ev.clientX - dx - r.left) / r.width, (ev.clientY - dy - r.top) / r.height);
+      l.caixa.focus();
+    };
+    c.addEventListener("pointermove", mover);
+    c.addEventListener("pointerup", fim);
+    c.addEventListener("pointercancel", fim);
+  }
+
+  function colocar(e, p) {
+    const l = linhas[ativo];
+    if (!l || e.target !== p.canvas) return;
+    const r = p.wrap.getBoundingClientRect();
+    grava(l, p.n,
+      (e.clientX - r.left) / r.width - BOX_W / p.wPt / 2,
+      (e.clientY - r.top) / r.height - BOX_H / p.hPt / 2);
+    l.caixa.focus();
+  }
+
+  function escolher(i, foco = true) {
+    ativo = i;
+    chipsRender();
+    linhas.forEach((l) => l.caixa && l.caixa.classList.toggle("ativa", l.i === i));
+    if (foco) {
+      const l = linhas[i];
+      if (l && l.caixa) {
+        l.caixa.scrollIntoView({ block: "nearest" });
+        l.caixa.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  function chipsRender() {
+    const preench = linhas.filter(preenchida);
+    if (!preench.length) { chips.replaceChildren(); ativo = -1; return; }
+    if (!preench.some((l) => l.i === ativo)) ativo = preench[0].i;
+    const nos = preench.map((l) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `pos-chip cor-${l.i % 6}`;
+      b.setAttribute("aria-pressed", l.i === ativo);
+      const pos = tem(l) ? `pág. ${l.pagina.value}` : "sem posição";
+      b.innerHTML = '<b class="pos-num"></b><span class="pos-nome"></span><small></small>';
+      b.querySelector(".pos-num").textContent = l.i + 1;
+      b.querySelector(".pos-nome").textContent = rotulo(l);
+      b.querySelector("small").textContent = pos;
+      b.addEventListener("click", () => escolher(l.i));
+      return b;
+    });
+    const rem = document.createElement("button");
+    rem.type = "button";
+    rem.className = "btn btn-peq";
+    rem.textContent = "Remover posição";
+    rem.disabled = !tem(linhas[ativo]);
+    rem.addEventListener("click", () => { limpa(linhas[ativo]); });
+    // Alternativa ao clique no canvas: coloca a caixa do ativo na página escolhida (depois move com as setas).
+    const ctl = document.createElement("span");
+    ctl.className = "pos-pag-ctl";
+    const sel = document.createElement("select");
+    sel.setAttribute("aria-label", "Página");
+    sel.name = "pos-pagina";
+    paginas.forEach((p) => sel.append(new Option(`Página ${p.n}`, p.n)));
+    if (paginas.length) sel.value = String(Math.min(pagSel, paginas.length));
+    const col = document.createElement("button");
+    col.type = "button";
+    col.className = "btn btn-peq";
+    col.disabled = !paginas.length;
+    const rotCol = () => { col.textContent = `Colocar na página ${sel.value || ""}`.trim(); };
+    rotCol();
+    sel.addEventListener("change", () => { pagSel = Number(sel.value); rotCol(); });
+    col.addEventListener("click", () => { const l = linhas[ativo]; if (l) { grava(l, Number(sel.value), 0.1, 0.1); l.caixa.focus(); } });
+    ctl.append(sel, col);
+    chips.replaceChildren(...nos, rem, ctl);
+  }
+
+  async function carregar() {
+    const meu = ++token;
+    paginas = [];
+    painel.replaceChildren();
+    linhas.forEach((l) => (l.caixa = null));
+    const f = arquivo.files && arquivo.files[0];
+    if (!f) { dizer("Escolha o arquivo PDF para posicionar as assinaturas."); return; }
+    dizer("Carregando o PDF…");
+    painel.setAttribute("aria-busy", "true");
+    try {
+      const pdfjs = await import(raiz.dataset.moduloPdf);
+      pdfjs.GlobalWorkerOptions.workerSrc = raiz.dataset.workerPdf;
+      const doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+      if (meu !== token) return;
+      const larg = Math.min(painel.clientWidth || 700, 760);
+      const escala = window.devicePixelRatio || 1;
+      for (let n = 1; n <= doc.numPages; n++) {
+        const pg = await doc.getPage(n);
+        if (meu !== token) return;
+        const v1 = pg.getViewport({ scale: 1 });
+        const vp = pg.getViewport({ scale: (larg / v1.width) * escala });
+        const wrap = document.createElement("div");
+        wrap.className = "pos-pagina";
+        wrap.style.aspectRatio = `${v1.width} / ${v1.height}`;
+        wrap.dataset.pagina = n;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+        canvas.setAttribute("aria-label", `Página ${n} de ${doc.numPages}. Clique para posicionar a assinatura.`);
+        wrap.append(canvas);
+        const p = { n, wrap, canvas, wPt: v1.width, hPt: v1.height };
+        wrap.addEventListener("click", (e) => colocar(e, p));
+        paginas.push(p);
+        painel.append(wrap);
+        await pg.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+      }
+      painel.removeAttribute("aria-busy");
+      if (aoCarregar) aoCarregar(paginas, linhas);
+      linhas.forEach(desenha);
+      chipsRender();
+      dizer(`${doc.numPages} página(s). Escolha o signatário e clique na página.`);
+    } catch (err) {
+      if (meu !== token) return;
+      painel.replaceChildren();
+      painel.removeAttribute("aria-busy");
+      paginas = [];
+      dizer("Não foi possível ler o PDF para posicionar. Você ainda pode criar o documento: a assinatura vai na posição padrão.", true);
+    }
+  }
+
+  arquivo.addEventListener("change", carregar);
+  linhas.forEach((l) => {
+    for (const campo of [l.nome, l.email]) {
+      campo.addEventListener("input", () => { desenha(l); chipsRender(); });
+    }
+  });
+  chipsRender();
+  carregar();
+}
+};

@@ -1,0 +1,32 @@
+// Documento concluido: gera PDF carimbado + certificado, guarda no bucket e envia a `enviar_para`.
+import { baixar, type Db, enviarEmail, Erro, ler, linkSite } from "./util.ts";
+import { gerarFinal, type Marca } from "./pdf.ts";
+import { sha256hex } from "./regras.ts";
+
+export async function finalizarDocumento(db: Db, documentoId: string): Promise<{ pdf_final_path: string; hash_final: string }> {
+  const d = ler(await db.from("documentos").select("*").eq("id", documentoId).single());
+  if (d.status !== "concluido") throw new Erro(409, "nao_concluido");
+  const sigs = ler(await db.from("signatarios").select("*, assinatura:assinaturas(ip, assinado_em, hash_documento)").eq("documento_id", d.id));
+  const marcas: Marca[] = sigs.map((s: any) => ({
+    ordem: s.ordem, nome: s.nome, email: s.email, cpf: s.cpf, pagina: s.pagina, x: s.x, y: s.y, w: s.w, h: s.h,
+    ip: s.assinatura?.ip ?? null, assinado_em: s.assinatura?.assinado_em, hash_documento: s.assinatura?.hash_documento,
+  }));
+  const pdf = await gerarFinal(await baixar(db, d.arquivo_path), {
+    titulo: d.titulo, codigo_verificacao: d.codigo_verificacao, hash_sha256: d.hash_sha256,
+    url_verificar: linkSite(`verificar/${d.codigo_verificacao}`),
+  }, marcas);
+  const path = `${d.dono}/${d.id}/final.pdf`;
+  const up = await db.storage.from("termos").upload(path, pdf, { contentType: "application/pdf", upsert: true });
+  if (up.error) throw new Erro(500, "storage", up.error.message);
+  const hash_final = await sha256hex(pdf);
+  ler(await db.from("documentos").update({ pdf_final_path: path }).eq("id", d.id));
+  ler(await db.rpc("registrar_auditoria", { p_doc: d.id, p_ator: "sistema", p_evento: "concluido", p_detalhe: { hash_final, pdf_final_path: path } }));
+  for (const para of d.enviar_para ?? []) {
+    await enviarEmail(db, {
+      dono: d.dono, para, anexo_path: path,
+      assunto: `Documento assinado: ${d.titulo}`,
+      corpo: `Todas as assinaturas de "${d.titulo}" foram concluidas.\nO PDF final, com certificado, segue em anexo.\nCodigo de verificacao: ${d.codigo_verificacao}\nVerificar: ${linkSite(`verificar/${d.codigo_verificacao}`)}`,
+    });
+  }
+  return { pdf_final_path: path, hash_final };
+}
