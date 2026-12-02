@@ -32,7 +32,7 @@ $("b").onclick = async () => {
   } catch (err) { st("Sem conexao com o servidor: " + err.message); }
 };
 addEventListener("message", async (e) => {
-  if (!ORIGENS.includes(e.origin) || e.source !== window.opener) return;
+  if (!ORIGENS.includes(e.origin) || e.source !== window.opener && e.source !== window.parent) return;
   const d = e.data || {};
   if (d.tipo === "ping") { e.source.postMessage({ tipo: "pong" }, e.origin); return; }
   if (d.tipo !== "fila") return;
