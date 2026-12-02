@@ -36,7 +36,7 @@ addEventListener("message", async (e) => {
     try {
       const r = await fetch(URL_FILA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...d.corpo, chave }) });
       res = { status: r.status, json: await r.json().catch(() => null) };
-      st(r.status === 401 ? "Chave invalida: gere outra no app." : "Ultima checagem: " + new Date().toLocaleTimeString());
+      st(r.status === 200 ? "Ultima checagem: " + new Date().toLocaleTimeString() : "Servidor respondeu " + r.status + ": " + JSON.stringify(res.json).slice(0, 160));
     } catch (err) { res = { status: 0, erro: String(err.message) }; }
   }
   e.source.postMessage({ tipo: "resp", n: d.n, res }, e.origin);
