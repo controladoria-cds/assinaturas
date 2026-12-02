@@ -43,6 +43,7 @@ Login e e-mail+senha em `auth.users` (compartilhado com o controle-saida-mi; sem
 - `{acao:'validar_hash', sha256}` -> `{encontrado, tipo:'original'|'final', documento:{titulo,status,codigo_verificacao}}`.
 
 ## `fila` (agente local) `{chave, acao}`
+Agente: `powershell -ExecutionPolicy Bypass -File agente\enviar_outlook.ps1 -Url https://SEU-PROJETO.supabase.co/functions/v1/fila -Chave tt_xxx` (PowerShell 5.1 do Windows, nada a instalar; precisa do Outlook CLASSICO aberto; `-Intervalo`, `-Rascunho`, `-UmaVez`). Alternativa com Python: `agente/enviar_outlook.py`.
 `listar` (ate 3 itens por chamada) -> `{itens:[{id,para,assunto,corpo,anexo:{nome,b64}|null}]}`; `ok {id}`; `erro {id, erro}`. `401 chave_invalida`.
 
 ## Riscos

@@ -19,6 +19,9 @@ Front estático (HTML + JS clássico, sem build, sem CDN) + Supabase (Postgres, 
 - Segredos das funções (`supabase secrets set`): `TOKEN_SECRET`, `SITE_URL` (URL do Pages). Ver `supabase/` e `RELATORIO.md`.
 - `assinar`, `verificar` e `fila` com `verify_jwt = false` (token do link / chave do agente); `enviar` exige JWT (ver `supabase/config.toml`).
 
+## Agente de e-mail
+- `powershell -ExecutionPolicy Bypass -File agente\enviar_outlook.ps1 -Url https://SEU-PROJETO.supabase.co/functions/v1/fila -Chave tt_xxx` (PowerShell 5.1 do Windows, nada a instalar; precisa do Outlook CLASSICO aberto; `-Intervalo`, `-Rascunho`, `-UmaVez`). Alternativa com Python: `agente/enviar_outlook.py`.
+
 ## Deploy (GitHub Pages)
 - Repo público na org `controladoria-cds`; Settings > Pages > Deploy from branch `main` / raiz. Hash router: não precisa de regra de rewrite.
 

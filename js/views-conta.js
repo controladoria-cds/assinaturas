@@ -185,25 +185,29 @@ TT.V = TT.V || {};
     };
   };
   // ---------- agente de e-mail ----------
+  const RAW_PS1 = "https://raw.githubusercontent.com/controladoria-cds/termos-treinamento-spa/main/agente/enviar_outlook.ps1";
   TT.V.agente = async (p, q, el) => {
     TT.titulo("Agente de e-mail");
     const url = String(TT.config.SUPABASE_URL).replace(/\/$/, "") + "/functions/v1/fila";
-    el.innerHTML = h`<div class="cabeca"><div><h1>Agente de e-mail</h1><p class="sub">Seus e-mails saem do seu Outlook, pelo agente que roda no seu PC.</p></div></div>
-      <p class="ajuda doc-resumo"><strong>Atenção:</strong> OTP e convites só saem com este agente ligado no seu PC.</p>
-      <section class="cartao" aria-labelledby="t-inst"><div class="cartao-cab c-cinza">${icone("i-agente")}<h2 id="t-inst">Instalar no seu PC</h2></div><div class="cartao-corpo">
-        <p>1. No PC com o Outlook aberto e logado, instale: <span class="mono" translate="no">pip install requests pywin32</span></p>
-        <p>2. Copie o arquivo <span class="mono" translate="no">agente/enviar_outlook.py</span> do projeto para esse PC.</p>
+    el.innerHTML = h`<div class="cabeca"><div><h1>Agente de e-mail</h1><p class="sub">Seus e-mails saem do seu Outlook, pelo agente que roda no seu PC. Nada a instalar.</p></div></div>
+      <p class="ajuda doc-resumo"><strong>Atenção:</strong> OTP e convites só saem com este agente ligado no seu PC. Funciona só com o Outlook clássico, não com o “novo Outlook”.</p>
+      <section class="cartao" aria-labelledby="t-inst"><div class="cartao-cab c-cinza">${icone("i-agente")}<h2 id="t-inst">Ligar no seu PC</h2></div><div class="cartao-corpo">
+        <p>1. <a href="${RAW_PS1}" download="enviar_outlook.ps1" target="_blank" rel="noopener">Baixar enviar_outlook.ps1</a> e salvar numa pasta sua (por exemplo, Documentos).</p>
+        <p>2. Abrir o Outlook clássico e deixá-lo logado.</p>
         <p>3. Gere a sua chave. Ela aparece uma vez só; gerar outra invalida a anterior.</p>
         <div class="acoes"><button class="btn btn-acao" id="a-gerar">Gerar nova chave</button></div>
-        <div id="a-chave" tabindex="-1"></div></div></section>`.s;
+        <div id="a-chave" tabindex="-1"></div>
+        <details style="margin-top:16px"><summary class="link-btn">Alternativa com Python</summary>
+          <p>Para quem prefere Python: instale <span class="mono" translate="no">pip install requests pywin32</span>, copie <span class="mono" translate="no">agente/enviar_outlook.py</span> e rode com <span class="mono" translate="no">--url</span> e <span class="mono" translate="no">--chave</span> no lugar do comando do PowerShell.</p></details>
+      </div></section>`.s;
     const b = $("#a-gerar");
     b.addEventListener("click", TT.acao(b, async () => {
       if (!(await TT.dialogo({ titulo: "Gerar nova chave?", texto: "A chave anterior deixa de valer. Se o agente já estiver rodando, ele para de enviar até você reiniciá-lo com a chave nova.", confirmar: "Gerar nova chave", cancelar: "Cancelar" }))) return b.focus();
       const chave = await api().agente.gerarChave();
-      const cmd = `python enviar_outlook.py --url ${url} --chave ${chave}`;
+      const cmd = `powershell -ExecutionPolicy Bypass -File .\\enviar_outlook.ps1 -Url ${url} -Chave ${chave}`;
       $("#a-chave").innerHTML = h`<div class="faixa-res faixa-ok" style="margin-top:16px">${icone("i-st-assinado")}Chave gerada. Aparece só agora.</div>
         <p>Sua chave:</p><div class="bloco-copiar"><p class="mono" translate="no">${chave}</p><button type="button" class="btn btn-peq" data-copiar="${chave}" aria-label="Copiar a chave">Copiar</button></div>
-        <p style="margin-top:12px">4. Rode e deixe a janela aberta, com o Outlook aberto:</p>
+        <p style="margin-top:12px">4. No PowerShell, na pasta do arquivo, rode o comando abaixo e deixe a janela aberta:</p>
         <div class="bloco-copiar"><p class="mono" translate="no">${cmd}</p><button type="button" class="btn btn-peq" data-copiar="${cmd}" aria-label="Copiar o comando">Copiar</button></div>`.s;
       TT.msg("Nova chave gerada. A anterior deixou de valer.");
       $("#a-chave").focus();
