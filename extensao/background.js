@@ -35,6 +35,7 @@ chrome.runtime.onStartup.addListener(garantirAlarme);
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'fila') checar(); });
 
 chrome.runtime.onMessage.addListener((msg, sender, responder) => {
+  if (msg && msg.tipo === 'dormir') { setTimeout(() => responder(true), Math.min(Number(msg.ms) || 0, 20000)); return true; }
   if (msg && msg.tipo === 'viva' && sender.tab) {
     chrome.storage.session.get('tabCriada').then(({ tabCriada }) => { if (tabCriada === sender.tab.id) chrome.storage.session.set({ viva: true }); });
     return;

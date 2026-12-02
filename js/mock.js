@@ -75,6 +75,13 @@ TT.mock = {
           const d = docs.find((x) => x.id === b.documento_id);
           if (b.acao === "lembrar") return { ok: true, enviados: d.signatarios.filter((s) => s.estado === "liberado").length };
           if (b.acao === "cancelar") { d.status = "cancelado"; return { ok: true }; }
+          if (b.acao === "editar_signatario") {
+            const s = d.signatarios.find((x) => x.id === b.signatario_id);
+            if (!s || ["assinado", "recusado"].includes(s.estado)) erro("signatario_final", "Quem ja assinou ou recusou nao pode ser alterado.");
+            const mudou = String(b.email).toLowerCase() !== String(s.email).toLowerCase();
+            Object.assign(s, { nome: b.nome, email: b.email, cpf: b.cpf || null });
+            return { ok: true, reenviado: d.status === "pendente" && s.estado === "liberado" && mudou };
+          }
           d.status = "pendente";
           d.signatarios.forEach((s, i) => { s.estado = d.ordem === "sequencial" && i > 0 ? "aguardando" : "liberado"; });
           eventos[d.id].unshift({ evento: "enviado", ator: "demo", ip: "10.0.0.5", criado_em: new Date().toISOString(), detalhe: {} });

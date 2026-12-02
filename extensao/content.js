@@ -7,7 +7,8 @@
   let ultimo = Date.now();
   const enviados = new Set();
   chrome.storage.local.set({ owaOrigem: location.origin });
-  const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Espera pelo service worker: timers de abas em segundo plano sao freados pelo navegador (ate 1 min por espera).
+  const esperar = (ms) => chrome.runtime.sendMessage({ tipo: 'dormir', ms }).catch(() => new Promise((r) => setTimeout(r, ms)));
   const ate = async (fn, ms) => { const fim = Date.now() + ms; while (Date.now() < fim) { try { const v = fn(); if (v) return v; } catch (e) {} await esperar(300); } return null; };
   const rot = (e) => (e.getAttribute('aria-label') || '').trim();
   const achar = (d, sel, rx) => [...d.querySelectorAll(sel)].find((e) => rx.test(rot(e)));
@@ -117,6 +118,5 @@
   };
   chrome.runtime.onMessage.addListener((m) => { if (m && m.tipo === 'ciclo') ciclo(); });
   chrome.runtime.sendMessage({ tipo: 'viva' });
-  setInterval(ciclo, INTERVALO_MS);
-  ciclo();
+  (async () => { for (;;) { await ciclo(); await esperar(INTERVALO_MS); } })();
 })();

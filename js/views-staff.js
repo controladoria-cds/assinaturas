@@ -164,11 +164,12 @@ TT.V = TT.V || {};
         ${d.status === "rascunho" ? h`<a class="btn" href="#/posicionar/${d.id}">Posicionar assinaturas</a><button class="btn btn-acao" id="enviar">Enviar para assinatura</button>` : ""}
         ${d.status === "pendente" ? h`<button class="btn" id="lembrar">Enviar lembretes</button>` : ""}
         ${d.status === "concluido" && !d.pdf_final_path ? h`<button class="btn btn-acao" id="refinalizar">Gerar PDF final</button>` : ""}
-        ${["rascunho", "pendente"].includes(d.status) ? h`<button class="btn" id="cancelar">Cancelar documento</button>` : ""}
+        ${["rascunho", "pendente"].includes(d.status) ? h`<button class="btn" id="editar">Editar assinantes</button><button class="btn" id="cancelar">Cancelar documento</button>` : ""}
       </div>
       ${links ? h`<section class="cartao cartao-largo" aria-labelledby="t-links"><div class="cartao-cab c-rosa">${icone("i-alvo")}<h2 id="t-links">Links de assinatura</h2></div>
         <div class="cartao-corpo"><p>Estes links aparecem só agora (o sistema guarda apenas o hash). Os convites também foram enfileirados por e-mail.</p>
         <ul class="links">${links.map((l) => h`<li><strong>${l.nome || nome(l.signatario_id)}</strong>${copiavel(l.link || TT.u.linkAssinar(l.token), l.nome || nome(l.signatario_id))}</li>`)}</ul></div></section>` : ""}
+      <div id="editor-sig" hidden></div>
       <section class="cartao cartao-largo" aria-labelledby="t-sig"><div class="cartao-cab c-azul">${icone("i-pessoa")}<h2 id="t-sig">Signatários</h2></div>
         <table><thead><tr><th scope="col">#</th><th scope="col">Signatário</th><th scope="col" class="col-sec">CPF</th><th scope="col" class="col-sec">Posição</th><th scope="col">Status</th></tr></thead><tbody>
         ${sigs.map((s) => h`<tr><td>${s.ordem}</td><td>${s.nome}<br><span class="ajuda">${s.email}</span></td><td class="col-sec">${s.cpf || "-"}</td>
@@ -194,6 +195,45 @@ TT.V = TT.V || {};
     });
     liga("#refinalizar", async () => { await api().fn("enviar", { acao: "refinalizar", documento_id: d.id }); TT.msg("PDF final gerado."); TT.V.detalhe(p, q, el); });
     liga("#lembrar", async () => { await api().fn("enviar", { acao: "lembrar", documento_id: d.id }); TT.msg("Lembretes enfileirados."); });
+    liga("#editar", async () => {
+      const editaveis = sigs.filter((s) => !["assinado", "recusado"].includes(s.estado));
+      if (!editaveis.length) return TT.msg("Todos já assinaram ou recusaram: não há o que editar.", "error");
+      const area = $("#editor-sig");
+      area.hidden = false;
+      area.innerHTML = h`<section class="cartao cartao-largo" aria-labelledby="t-edit"><div class="cartao-cab c-azul">${icone("i-pessoa")}<h2 id="t-edit">Editar assinantes</h2></div>
+        <div class="cartao-corpo"><ul class="msgs" id="ed-msgs" role="alert" hidden></ul>
+        ${editaveis.map((s) => h`<div class="grade" data-id="${s.id}" style="grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+          <div class="campo"><label>Nome ${s.ordem}<input name="nome" value="${s.nome}" autocomplete="off"></label></div>
+          <div class="campo"><label>E-mail ${s.ordem}<input name="email" type="email" value="${s.email}" autocomplete="off" inputmode="email" spellcheck="false"></label></div>
+          <div class="campo"><label>CPF (opcional)<input name="cpf" value="${s.cpf || ""}" autocomplete="off" inputmode="numeric"></label></div></div>`)}
+        ${d.status === "pendente" ? h`<p class="ajuda">Se você mudar o e-mail de quem já foi convidado, o convite é reenviado ao novo e-mail.</p>` : ""}
+        <div class="acoes"><button type="button" class="btn btn-acao" id="salvar-sig">Salvar</button><button type="button" class="btn" id="fechar-sig">Fechar</button></div></div></section>`.s;
+      const erros = (l) => { const u = $("#ed-msgs"); u.hidden = false; u.innerHTML = h`${l.map((m) => h`<li class="error">${m}</li>`)}`.s; };
+      $("#fechar-sig").addEventListener("click", () => { area.hidden = true; area.innerHTML = ""; });
+      const salvar = $("#salvar-sig");
+      salvar.addEventListener("click", TT.acao(salvar, async () => {
+        const linhas = [...area.querySelectorAll("[data-id]")].map((l) => ({
+          id: l.dataset.id, nome: $('[name="nome"]', l).value.trim(), email: $('[name="email"]', l).value.trim().toLowerCase(), cpf: $('[name="cpf"]', l).value.replace(/\D/g, ""),
+        }));
+        const E = [], fixos = sigs.filter((s) => !editaveis.includes(s)).map((s) => s.email.toLowerCase());
+        linhas.forEach((g, i) => {
+          if (!g.nome) E.push(`Assinante ${i + 1}: falta o nome.`);
+          if (!TT.u.emailValido(g.email)) E.push(`Assinante ${i + 1}: e-mail inválido.`);
+          if (g.cpf && !TT.u.cpfValido(g.cpf)) E.push(`Assinante ${i + 1}: CPF inválido.`);
+          if (linhas.findIndex((x) => x.email === g.email) !== i || fixos.includes(g.email)) E.push(`Assinante ${i + 1}: e-mail repetido.`);
+        });
+        if (E.length) return erros(E);
+        let reenviados = 0, mudados = 0;
+        for (const g of linhas) {
+          const o = editaveis.find((s) => s.id === g.id);
+          if (g.nome === o.nome && g.email === o.email.toLowerCase() && g.cpf === (o.cpf || "")) continue;
+          const r = await api().fn("enviar", { acao: "editar_signatario", documento_id: d.id, signatario_id: g.id, nome: g.nome, email: g.email, cpf: g.cpf });
+          mudados++; if (r.reenviado) reenviados++;
+        }
+        TT.msg(!mudados ? "Nada mudou." : reenviados ? `Assinantes atualizados. ${reenviados} convite(s) reenviado(s) ao novo e-mail.` : "Assinantes atualizados.");
+        TT.V.detalhe(p, q, el);
+      }, (m, e) => erros([TT.erroAmigavel(e, { servidor: true })])));
+    });
     liga("#cancelar", async () => {
       const m = await TT.dialogo({ titulo: "Cancelar este documento?", texto: "Os links deixam de funcionar para todos os signatários.", rotulo: "Motivo do cancelamento", confirmar: "Cancelar documento", cancelar: "Voltar", perigo: true });
       if (!m) return;

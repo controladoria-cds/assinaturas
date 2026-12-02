@@ -1,4 +1,4 @@
-// Staff (verify_jwt=true no gateway + checagem de perfil aqui). Acoes: enviar (padrao), lembrar, cancelar, refinalizar.
+// Staff (verify_jwt=true no gateway + checagem de perfil aqui). Acoes: enviar (padrao), lembrar, cancelar, refinalizar, editar_signatario.
 import { baixar, cfg, enviarConvite, Erro, ipDe, ler, linkSite, servir } from "../_shared/util.ts";
 import { finalizarDocumento } from "../_shared/finalizar.ts";
 import { cpfValido, prazoVencido, sha256hex, tokenSignatario } from "../_shared/regras.ts";
@@ -60,6 +60,27 @@ servir(async (req, c, db) => {
       }
       if (n) await audit("lembrete", { enviados: n });
       return { ok: true, enviados: n };
+    }
+
+    case "editar_signatario": { // corrige nome/e-mail/CPF de quem ainda nao assinou; se mudou o e-mail de quem ja foi convidado, reenvia o convite
+      if (!["rascunho", "pendente"].includes(d.status)) throw new Erro(409, "status_invalido", "So documentos em rascunho ou pendentes podem ser editados.");
+      const lista = await sigs();
+      const s = lista.find((x: any) => x.id === String(c.signatario_id ?? ""));
+      if (!s) throw new Erro(404, "signatario_nao_encontrado");
+      if (["assinado", "recusado"].includes(s.estado)) throw new Erro(409, "signatario_final", "Quem ja assinou ou recusou nao pode ser alterado.");
+      const nome = String(c.nome ?? s.nome).trim();
+      const email = String(c.email ?? s.email).trim().toLowerCase();
+      const cpf = c.cpf === undefined ? s.cpf : (String(c.cpf ?? "").replace(/\D/g, "") || null);
+      if (!nome) throw new Erro(422, "nome_obrigatorio", "Informe o nome.");
+      if (!EMAIL.test(email)) throw new Erro(422, "email_invalido", `E-mail invalido: ${nome}`);
+      if (cpf && !cpfValido(cpf)) throw new Erro(422, "cpf_invalido", `CPF invalido: ${nome}`);
+      if (lista.some((x: any) => x.id !== s.id && String(x.email).toLowerCase() === email)) throw new Erro(422, "email_repetido", "Ja ha outro signatario com este e-mail.");
+      const mudouEmail = email !== String(s.email).toLowerCase();
+      ler(await db.from("signatarios").update({ nome, email, cpf }).eq("id", s.id));
+      await audit("signatario_editado", { signatario_id: s.id, nome, email_anterior: s.email, email_novo: email });
+      const reenviado = d.status === "pendente" && s.estado === "liberado" && mudouEmail;
+      if (reenviado) await enviarConvite(db, d, { id: s.id, nome, email });
+      return { ok: true, reenviado };
     }
 
     case "cancelar": {
