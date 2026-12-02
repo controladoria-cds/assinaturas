@@ -3,25 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Ponte Termos</title>
 </head>
-<body style="font:14px sans-serif;margin:16px">
-<p><strong>Ponte do agente de e-mail.</strong></p>
-<p>Deixe esta janela aberta enquanto o favorito estiver ligado no Outlook.</p>
+<body style="font:14px sans-serif;margin:16px;background:#fff;color:#111">
+<p><strong>Ponte do agente de e-mail.</strong> Deixe esta janela aberta enquanto o favorito estiver ligado no Outlook.</p>
+<p><label for="k">Chave do agente (tt_...):</label><br>
+<input id="k" type="password" autocomplete="off" size="34"> <button id="b" type="button">Salvar</button></p>
+<p id="st" role="status"></p>
 <script>
-// Repassa chamadas da fila do Outlook web (que bloqueia o Supabase por CSP). So aceita mensagens da janela que abriu esta (window.opener), de origens do Outlook.
+// Repassa as chamadas da fila do Outlook web (que bloqueia o Supabase por CSP) e anexa a chave guardada AQUI (origem do app), nunca no Outlook.
+// So aceita mensagens da janela que abriu esta (window.opener), de origens do Outlook.
 const URL_FILA = "https://yegeicxbztlgkxlugcim.supabase.co/functions/v1/fila";
 const ORIGENS = ["https://outlook.cloud.microsoft", "https://outlook.office.com", "https://outlook.office365.com", "https://outlook.live.com"];
+const $ = (id) => document.getElementById(id), st = (t) => { $("st").textContent = t; };
+const temChave = () => !!localStorage.getItem("tt_chave");
+st(temChave() ? "Chave salva neste navegador. Para trocar, cole outra e salve." : "Cole a chave e clique em Salvar.");
+$("b").onclick = () => {
+  const v = $("k").value.trim();
+  if (!v) return;
+  localStorage.setItem("tt_chave", v); $("k").value = ""; st("Chave salva.");
+};
 addEventListener("message", async (e) => {
   if (!ORIGENS.includes(e.origin) || e.source !== window.opener) return;
   const d = e.data || {};
   if (d.tipo === "ping") { e.source.postMessage({ tipo: "pong" }, e.origin); return; }
   if (d.tipo !== "fila") return;
   let res;
-  try {
-    const r = await fetch(URL_FILA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d.corpo) });
-    res = { status: r.status, json: await r.json().catch(() => null) };
-  } catch (err) { res = { status: 0, erro: String(err.message) }; }
+  const chave = localStorage.getItem("tt_chave");
+  if (!chave) res = { status: 0, erro: "SEM_CHAVE" };
+  else {
+    try {
+      const r = await fetch(URL_FILA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...d.corpo, chave }) });
+      res = { status: r.status, json: await r.json().catch(() => null) };
+      st(r.status === 401 ? "Chave invalida: gere outra no app." : "Ultima checagem: " + new Date().toLocaleTimeString());
+    } catch (err) { res = { status: 0, erro: String(err.message) }; }
+  }
   e.source.postMessage({ tipo: "resp", n: d.n, res }, e.origin);
 });
 </script>
