@@ -19,10 +19,17 @@ const ORIGENS = ["https://outlook.cloud.microsoft", "https://outlook.office.com"
 const $ = (id) => document.getElementById(id), st = (t) => { $("st").textContent = t; };
 const temChave = () => !!localStorage.getItem("tt_chave");
 st(temChave() ? "Chave salva neste navegador. Para trocar, cole outra e salve." : "Cole a chave e clique em Salvar.");
-$("b").onclick = () => {
-  const v = $("k").value.trim();
-  if (!v) return;
-  localStorage.setItem("tt_chave", v); $("k").value = ""; st("Chave salva.");
+$("b").onclick = async () => {
+  const m = $("k").value.match(/tt_[0-9a-f]{64}/i);   // aceita o texto colado inteiro (chave ou comando do PowerShell)
+  if (!m) { st("Nao achei uma chave tt_ valida (tt_ + 64 letras/numeros) no texto colado."); return; }
+  $("k").value = ""; st("Testando a chave...");
+  try {
+    const r = await fetch(URL_FILA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "ok", id: "00000000-0000-0000-0000-000000000000", chave: m[0] }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { st("Chave NAO aceita pelo servidor (" + (j.erro || 401) + "). Gere outra no app, copie na hora e cole aqui."); return; }
+    localStorage.setItem("tt_chave", m[0]);   // 404 item_nao_encontrado = chave aceita
+    st("Chave aceita e salva (termina em ..." + m[0].slice(-4) + ").");
+  } catch (err) { st("Sem conexao com o servidor: " + err.message); }
 };
 addEventListener("message", async (e) => {
   if (!ORIGENS.includes(e.origin) || e.source !== window.opener) return;
