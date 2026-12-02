@@ -37,7 +37,7 @@ addEventListener("message", async (e) => {
   if (d.tipo === "ping") { e.source.postMessage({ tipo: "pong" }, e.origin); return; }
   if (d.tipo !== "fila") return;
   let res;
-  const chave = localStorage.getItem("tt_chave");
+  const chave = (d.corpo && d.corpo.chave) || localStorage.getItem("tt_chave");
   if (!chave) res = { status: 0, erro: "SEM_CHAVE" };
   else {
     try {
