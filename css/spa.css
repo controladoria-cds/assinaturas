@@ -31,7 +31,8 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .recusa { margin-top: 24px; border-top: 1px solid var(--linha); padding-top: 12px; }
 .recusa summary { color: var(--erro); cursor: pointer; min-height: 40px; display: flex; align-items: center; }
 .faixa-res { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: var(--raio); margin: 0 0 16px; font-weight: 500; }
-.faixa-ok { background: #e6f4ea; } .faixa-erro { background: #fce8e6; }
+.faixa-ok { background: #e6f4ea; } .faixa-erro { background: #fce8e6; } .faixa-aviso { background: var(--laranja-fundo, #fff1e0); }
+.lista-passos { display: grid; gap: 10px; padding-left: 22px; max-width: 70ch; }
 .bloco-copiar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bloco-copiar .mono { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 

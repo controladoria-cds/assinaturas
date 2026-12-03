@@ -1,15 +1,20 @@
 {
   "manifest_version": 3,
   "name": "Termos - Agente Outlook",
-  "version": "1.4.0",
-  "description": "Envia sozinho a fila de e-mails dos Termos pelo Outlook web, sem clicar em favorito.",
+  "version": "1.5.0",
+  "description": "Envia sozinho os e-mails do app Assinaturas (convites, copias e documento assinado) pelo Outlook web.",
   "permissions": [
     "storage",
     "alarms",
-    "tabs"
+    "tabs",
+    "scripting"
   ],
   "host_permissions": [
-    "https://yegeicxbztlgkxlugcim.supabase.co/*"
+    "https://yegeicxbztlgkxlugcim.supabase.co/*",
+    "https://controladoria-cds.github.io/*",
+    "https://outlook.cloud.microsoft/*",
+    "https://outlook.office.com/*",
+    "https://outlook.office365.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -25,6 +30,11 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://controladoria-cds.github.io/termos-treinamento-spa/*"],
+      "js": ["app.js"],
+      "run_at": "document_start"
     }
   ],
   "action": {

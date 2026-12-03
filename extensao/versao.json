@@ -1,0 +1,13 @@
+{
+  "versao": "1.5.0",
+  "arquivos": [
+    "manifest.json",
+    "background.js",
+    "content.js",
+    "app.js",
+    "atualizar.js",
+    "popup.html",
+    "popup.js"
+  ],
+  "zip": "termos-extensao.zip"
+}

@@ -209,32 +209,69 @@ TT.V = TT.V || {};
       }
     };
   };
-  // ---------- agente de e-mail ----------
-  const RAW_PS1 = "https://raw.githubusercontent.com/controladoria-cds/termos-treinamento-spa/main/agente/enviar_outlook.ps1";
+  // ---------- agente de e-mail (extensao do navegador) ----------
+  const maisNova = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
   TT.V.agente = async (p, q, el) => {
     TT.titulo("Agente de e-mail");
-    const url = String(TT.config.SUPABASE_URL).replace(/\/$/, "") + "/functions/v1/fila";
-    el.innerHTML = h`<div class="cabeca"><div><h1>Agente de e-mail</h1><p class="sub">Seus e-mails saem do seu Outlook, pelo agente que roda no seu PC. Nada a instalar.</p></div></div>
-      <p class="ajuda doc-resumo"><strong>Atenção:</strong> OTP e convites só saem com este agente ligado no seu PC. Funciona só com o Outlook clássico, não com o “novo Outlook”.</p>
-      <section class="cartao" aria-labelledby="t-inst"><div class="cartao-cab c-cinza">${icone("i-agente")}<h2 id="t-inst">Ligar no seu PC</h2></div><div class="cartao-corpo">
-        <p>1. <a href="${RAW_PS1}" download="enviar_outlook.ps1" target="_blank" rel="noopener">Baixar enviar_outlook.ps1</a> e salvar numa pasta sua (por exemplo, Documentos).</p>
-        <p>2. Abrir o Outlook clássico e deixá-lo logado.</p>
-        <p>3. Gere a sua chave. Ela aparece uma vez só; gerar outra invalida a anterior.</p>
-        <div class="acoes"><button class="btn btn-acao" id="a-gerar">Gerar nova chave</button></div>
-        <div id="a-chave" tabindex="-1"></div>
-        <details style="margin-top:16px"><summary class="link-btn">Alternativa com Python</summary>
-          <p>Para quem prefere Python: instale <span class="mono" translate="no">pip install requests pywin32</span>, copie <span class="mono" translate="no">agente/enviar_outlook.py</span> e rode com <span class="mono" translate="no">--url</span> e <span class="mono" translate="no">--chave</span> no lugar do comando do PowerShell.</p></details>
-      </div></section>`.s;
+    const raiz = document.documentElement;
+    let pub = null;
+    el.innerHTML = h`<div class="cabeca"><div><h1>Agente de e-mail</h1><p class="sub">Envia sozinho os e-mails do app (convites, lembretes e o documento assinado) pelo seu Outlook na web.</p></div></div>
+      <section class="cartao cartao-largo" aria-labelledby="t-est"><div class="cartao-cab c-cinza">${icone("i-agente")}<h2 id="t-est">Estado da extensão</h2></div>
+        <div class="cartao-corpo" id="a-estado" role="status" aria-live="polite"></div></section>
+      <section class="cartao cartao-largo" aria-labelledby="t-inst"><div class="cartao-cab c-cinza">${icone("i-gerar")}<h2 id="t-inst">Instalação da extensão</h2></div><div class="cartao-corpo">
+        <p class="ajuda" style="font-size:14px">Funciona no Edge e no Chrome. O navegador não permite instalar uma extensão com um clique fora da loja oficial, então são 4 passos, uma vez só.</p>
+        <div class="acoes" style="margin:12px 0 16px"><a class="btn btn-acao" id="a-baixar" href="extensao/termos-extensao.zip" download="termos-extensao.zip">Baixar extensão</a><span class="ajuda" id="a-pub"></span></div>
+        <ol class="lista-passos">
+          <li>Descompacte o arquivo numa pasta que só ela use, por exemplo <span class="mono" translate="no">C:\Extensoes\assinaturas</span>. Não apague nem mova essa pasta depois: é nela que a extensão vive.</li>
+          <li>Abra a página de extensões do navegador: <span class="mono" translate="no">edge://extensions</span> <button type="button" class="btn btn-peq" data-copiar="edge://extensions" aria-label="Copiar edge://extensions">Copiar</button> ou <span class="mono" translate="no">chrome://extensions</span> <button type="button" class="btn btn-peq" data-copiar="chrome://extensions" aria-label="Copiar chrome://extensions">Copiar</button>. Cole no endereço do navegador.</li>
+          <li>Ligue o <strong>Modo do desenvolvedor</strong> (no Edge, fica no menu lateral; no Chrome, no canto superior direito).</li>
+          <li>Clique em <strong>Carregar sem pacote</strong> (Chrome) ou <strong>Carregar descompactada</strong> (Edge) e escolha a pasta do passo 1.</li>
+        </ol></div></section>
+      <section class="cartao cartao-largo" aria-labelledby="t-chave"><div class="cartao-cab c-cinza">${icone("i-alvo")}<h2 id="t-chave">Chave de ativação</h2></div><div class="cartao-corpo">
+        <p>A chave liga a extensão à sua conta. Com a extensão instalada, ela vai sozinha para lá: não há nada para copiar. Gerar outra invalida a anterior.</p>
+        <div class="acoes"><button class="btn btn-acao" id="a-gerar">Gerar chave e ativar</button></div>
+        <div id="a-chave" tabindex="-1"></div></div></section>
+      <section class="cartao cartao-largo" aria-labelledby="t-como"><div class="cartao-cab c-cinza">${icone("i-ajuda")}<h2 id="t-como">Como funciona</h2></div><div class="cartao-corpo">
+        <ul class="lista-passos">
+          <li>Quando há e-mail na fila, a extensão abre o Outlook na web em segundo plano, escreve a mensagem, anexa o PDF quando precisa e envia. Os e-mails saem da <strong>sua</strong> caixa, em Itens Enviados.</li>
+          <li>Precisa do navegador aberto e de você logado no Outlook na web (<span class="mono" translate="no">outlook.cloud.microsoft</span> ou <span class="mono" translate="no">outlook.office.com</span>). Com o navegador fechado, os e-mails esperam na fila e saem quando ele abrir.</li>
+          <li>A fila é verificada a cada 30 segundos. Convites chegam em até um minuto.</li>
+          <li>O ícone da extensão mostra <strong>↑</strong> quando há versão nova. Para a atualização ser automática, clique no ícone e autorize a pasta da extensão uma vez; depois de reiniciar o navegador, o Edge ou o Chrome pode pedir essa autorização de novo.</li>
+          <li>Não usa mais o PowerShell, o Python nem o Outlook instalado no computador.</li>
+        </ul></div></section>`.s;
+
+    const estado = () => {
+      const v = raiz.dataset.ttExt, nova = raiz.dataset.ttExtNova || (v && pub && maisNova(pub.versao, v) ? pub.versao : ""), chave = !!raiz.dataset.ttExtChave;
+      const faixa = (cls, ic, txt) => h`<div class="faixa-res ${cls}" style="margin:0 0 8px">${icone(ic)}${txt}</div>`;
+      const alvo = $("#a-estado"); if (!alvo) return;
+      alvo.innerHTML = (!v ? faixa("faixa-aviso", "i-st-expirado", "Extensão não detectada neste navegador. Instale pelos passos abaixo ou, se já instalou, recarregue esta página.")
+        : nova ? faixa("faixa-aviso", "i-st-expirado", `Extensão v${v} instalada. Versão ${nova} disponível: clique no ícone da extensão e em “Atualizar agora”.`)
+        : faixa("faixa-ok", "i-st-assinado", `Extensão v${v} instalada e atualizada.`)).s
+        + (v ? (chave ? faixa("faixa-ok", "i-st-assinado", "Chave ativada: o agente está ligado.") : faixa("faixa-aviso", "i-st-expirado", "Sem chave. Gere uma abaixo para ligar o agente.")).s : "");
+    };
+    estado();
+    const ouvir = () => { if (!$("#a-estado")) return document.removeEventListener("tt-ext", ouvir); estado(); };
+    document.addEventListener("tt-ext", ouvir);
+    window.postMessage({ tipo: "tt-ping" }, location.origin); // a extensao pode ter carregado depois desta tela
+    fetch("extensao/versao.json", { cache: "no-store" }).then((r) => r.json()).then((j) => { pub = j; $("#a-pub") && ($("#a-pub").textContent = `Versão ${j.versao}`); estado(); }).catch(() => {});
+
     const b = $("#a-gerar");
     b.addEventListener("click", TT.acao(b, async () => {
-      if (!(await TT.dialogo({ titulo: "Gerar nova chave?", texto: "A chave anterior deixa de valer. Se o agente já estiver rodando, ele para de enviar até você reiniciá-lo com a chave nova.", confirmar: "Gerar nova chave", cancelar: "Cancelar" }))) return b.focus();
+      if (!(await TT.dialogo({ titulo: "Gerar nova chave?", texto: "A chave anterior deixa de valer. Quem usa a chave antiga (a extensão em outro computador, por exemplo) para de enviar até receber a nova.", confirmar: "Gerar nova chave", cancelar: "Cancelar" }))) return b.focus();
       const chave = await api().agente.gerarChave();
-      const cmd = `powershell -ExecutionPolicy Bypass -File .\\enviar_outlook.ps1 -Url ${url} -Chave ${chave}`;
-      $("#a-chave").innerHTML = h`<div class="faixa-res faixa-ok" style="margin-top:16px">${icone("i-st-assinado")}Chave gerada. Aparece só agora.</div>
-        <p>Sua chave:</p><div class="bloco-copiar"><p class="mono" translate="no">${chave}</p><button type="button" class="btn btn-peq" data-copiar="${chave}" aria-label="Copiar a chave">Copiar</button></div>
-        <p style="margin-top:12px">4. No PowerShell, na pasta do arquivo, rode o comando abaixo e deixe a janela aberta:</p>
-        <div class="bloco-copiar"><p class="mono" translate="no">${cmd}</p><button type="button" class="btn btn-peq" data-copiar="${cmd}" aria-label="Copiar o comando">Copiar</button></div>`.s;
-      TT.msg("Nova chave gerada. A anterior deixou de valer.");
+      // Entrega direta a extensao (app.js); sem resposta em 4 s, mostra a chave para colar no icone.
+      const ativada = await new Promise((res) => {
+        const t = setTimeout(() => { window.removeEventListener("message", f); res(false); }, 30000);
+        const f = (e) => { if (e.source === window && e.data && e.data.tipo === "tt-chave-ok") { clearTimeout(t); window.removeEventListener("message", f); res(!!e.data.ok); } };
+        window.addEventListener("message", f);
+        window.postMessage({ tipo: "tt-chave", chave }, location.origin);
+      });
+      $("#a-chave").innerHTML = ativada
+        ? h`<div class="faixa-res faixa-ok" style="margin-top:16px">${icone("i-st-assinado")}Chave gerada e ativada na extensão. Não precisa copiar nada.</div>`.s
+        : h`<div class="faixa-res faixa-aviso" style="margin-top:16px">${icone("i-st-expirado")}Chave gerada, mas a extensão não respondeu. Ela aparece só agora.</div>
+          <div class="bloco-copiar"><p class="mono" translate="no">${chave}</p><button type="button" class="btn btn-peq" data-copiar="${chave}" aria-label="Copiar a chave">Copiar</button></div>
+          <p class="ajuda">Clique no ícone da extensão, cole a chave e toque em “Salvar e testar”.</p>`.s;
+      TT.msg(ativada ? "Chave ativada na extensão." : "Nova chave gerada. A anterior deixou de valer.");
       $("#a-chave").focus();
     }, () => TT.msg("Não foi possível gerar a chave agora. Tente de novo.", "error")));
   };

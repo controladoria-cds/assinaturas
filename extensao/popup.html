@@ -1,13 +1,27 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><title>Termos - Agente</title>
-<style>body{font:13px sans-serif;width:320px;margin:12px}input{width:100%;box-sizing:border-box;margin:6px 0}#st{margin-top:8px}</style></head>
+<head><meta charset="utf-8"><title>Assinaturas - Agente de e-mail</title>
+<style>
+  body{font:13px/1.4 system-ui,sans-serif;width:330px;margin:14px;color:#14232e}
+  h1{font-size:14px;margin:0 0 2px} p{margin:6px 0} .mut{color:#4a5b68}
+  input{width:100%;box-sizing:border-box;margin:6px 0;padding:6px;border:1px solid #8a9aa6;border-radius:4px;font:inherit}
+  button{padding:6px 10px;border:1px solid #14232e;border-radius:4px;background:#fff;font:inherit;cursor:pointer}
+  button{touch-action:manipulation} button:hover{background:#eef2f5} button.pri{background:#d9480f;border-color:#d9480f;color:#fff} button.pri:hover{background:#b83a0b} button:focus-visible,input:focus-visible{outline:2px solid #14232e;outline-offset:2px}
+  hr{border:0;border-top:1px solid #d5dde3;margin:12px 0}
+</style></head>
 <body>
-<strong>Agente de e-mail dos Termos</strong>
-<p>Cole a chave gerada em "Agente de e-mail", no app.</p>
-<input id="k" type="password" autocomplete="off" placeholder="tt_...">
+<h1>Agente de e-mail do Assinaturas</h1>
+<p class="mut" id="ver"></p>
+<div id="upd" hidden>
+  <p id="upd-txt"></p>
+  <button id="upd-b" type="button" class="pri"></button>
+</div>
+<hr>
+<p>Chave (gerada na tela "Agente de e-mail" do app; ao gerar lá, ela já chega aqui sozinha).</p>
+<input id="k" type="password" autocomplete="off" placeholder="tt_…" spellcheck="false" aria-label="Chave do agente">
 <button id="b" type="button">Salvar e testar</button>
 <p id="st" role="status"></p>
+<script src="atualizar.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

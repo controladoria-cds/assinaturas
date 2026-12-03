@@ -1,3 +1,4 @@
+importScripts('atualizar.js');
 // Faz as chamadas da fila (o CSP do Outlook bloqueia o Supabase na pagina). A chave fica so em chrome.storage.local.
 const URL_FILA = 'https://yegeicxbztlgkxlugcim.supabase.co/functions/v1/fila';
 
@@ -30,9 +31,28 @@ async function checar() {
 }
 
 const garantirAlarme = async () => { if (!(await chrome.alarms.get('fila'))) chrome.alarms.create('fila', { periodInMinutes: 0.5 }); };
-chrome.runtime.onInstalled.addListener(garantirAlarme);
-chrome.runtime.onStartup.addListener(garantirAlarme);
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'fila') checar(); });
+// Checa a versao publicada; com a pasta ja autorizada, aplica e recarrega sozinha. Senao, marca o icone com "↑" (1 clique no icone atualiza).
+async function checarVersao() {
+  try {
+    const pub = await versaoPublicada(), atual = chrome.runtime.getManifest().version;
+    if (!maisNova(pub.versao, atual)) { await chrome.storage.local.remove(['nova', 'erroUpd']); chrome.action.setBadgeText({ text: '' }); return; }
+    await chrome.storage.local.set({ nova: pub.versao });
+    chrome.action.setBadgeText({ text: '↑' }); chrome.action.setBadgeBackgroundColor({ color: '#c60' });
+    const dir = await PastaDB.pegar();
+    const ocupadas = await Promise.all((await chrome.tabs.query({ url: PADROES })).map((t) => chrome.tabs.sendMessage(t.id, { tipo: 'ocupado' }).catch(() => null)));
+    if (ocupadas.some((o) => o && o.ocupado)) return;   // nao recarrega no meio de um envio (evita e-mail duplicado)
+    if (dir && (await dir.queryPermission({ mode: 'readwrite' })) === 'granted' && (await pastaValida(dir))) { await aplicar(pub, dir); chrome.runtime.reload(); }
+  } catch (e) { await chrome.storage.local.set({ erroUpd: String(e.message).slice(0, 200) }); }   // aparece no popup; tenta de novo no proximo ciclo
+}
+// Depois de recarregar, as abas do Outlook ja abertas perderam o agente: injeta de novo.
+async function reinjetar() {
+  for (const t of await chrome.tabs.query({ url: PADROES })) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['content.js'] }).catch(() => {});
+  for (const t of await chrome.tabs.query({ url: 'https://controladoria-cds.github.io/termos-treinamento-spa/*' })) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['app.js'] }).catch(() => {});
+}
+const iniciar = () => { garantirAlarme(); chrome.alarms.get('versao').then((a) => { if (!a) chrome.alarms.create('versao', { delayInMinutes: 1, periodInMinutes: 60 }); }); };
+chrome.runtime.onInstalled.addListener(() => { iniciar(); reinjetar(); });
+chrome.runtime.onStartup.addListener(iniciar);
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'fila') checar(); else if (a.name === 'versao') checarVersao(); });
 
 chrome.runtime.onMessage.addListener((msg, sender, responder) => {
   if (msg && msg.tipo === 'dormir') { setTimeout(() => responder(true), Math.min(Number(msg.ms) || 0, 20000)); return true; }
@@ -44,6 +64,17 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     chrome.storage.session.get('tabCriada').then(({ tabCriada }) => { if (tabCriada === sender.tab.id) { chrome.tabs.remove(tabCriada).catch(() => {}); chrome.storage.session.remove('tabCriada'); } });
     return;
   }
+  if (msg && msg.tipo === 'salvarChave') {   // vem do app (app.js): testa no servidor e guarda
+    (async () => {
+      if (!/^tt_[0-9a-f]{64}$/i.test(String(msg.chave))) return responder({ ok: false, erro: 'formato' });
+      const r = await chamar({ acao: 'ok', id: '00000000-0000-0000-0000-000000000000' }, msg.chave);   // 401 = recusada; 404 = aceita
+      if (r.status === 401 || !r.status) return responder({ ok: false, erro: r.status ? 'recusada' : 'sem_conexao' });
+      await chrome.storage.local.set({ chave: msg.chave });
+      responder({ ok: true });
+    })();
+    return true;
+  }
+  if (msg && msg.tipo === 'checarVersao') { checarVersao().then(() => responder(true)); return true; }
   if (!msg || msg.tipo !== 'fila') return;
   (async () => {
     const { chave } = await chrome.storage.local.get('chave');

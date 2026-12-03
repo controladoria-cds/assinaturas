@@ -1,7 +1,6 @@
 (() => {
   if (!/^\/mail\//.test(location.pathname) || /deeplink/.test(location.pathname) || window.top !== window) return;
-  if (window.__ttAg) return;
-  window.__ttAg = true;
+  const eu = Symbol(); window.__ttAg = eu;   // a instancia mais nova vence (reinjecao depois de atualizar a extensao); as antigas param
   const INTERVALO_MS = 5000;
   let avisou = false, ocupado = false, precisaClique = false, modo = 'iframe', frame = null, popup = null, parado = false;
   let ultimo = Date.now();
@@ -91,7 +90,8 @@
     return !!(await ate(() => !achar(w.document, '[contenteditable]', RX_CORPO), 20000));
   };
 
-  const badge = document.createElement('div');
+  document.getElementById('tt-badge')?.remove();   // sobra de uma versao anterior da extensao
+  const badge = document.createElement('div'); badge.id = 'tt-badge';
   const txt = document.createElement('span'), x = document.createElement('span');
   x.textContent = '  [pausar]'; x.style.cssText = 'margin-left:8px;text-decoration:underline;cursor:pointer';
   badge.append(txt, x);
@@ -108,6 +108,7 @@
   };
 
   const ciclo = async () => {
+    if (window.__ttAg !== eu || !chrome.runtime?.id) return;
     if (ocupado || precisaClique || parado) return;
     if (modo === 'popup' && (!popup || popup.closed)) { precisaClique = true; estado('Termos: e-mails na fila. Clique aqui para enviar', '#c60'); return; }
     ocupado = true;
@@ -140,7 +141,7 @@
       else if (!avisou) { avisou = true; estado('Termos: sem conexao com o servidor (' + e.message + ')', '#c60'); }
     } finally { ocupado = false; }
   };
-  chrome.runtime.onMessage.addListener((m) => { if (m && m.tipo === 'ciclo') ciclo(); });
+  chrome.runtime.onMessage.addListener((m, s, r) => { if (m && m.tipo === 'ciclo') ciclo(); if (m && m.tipo === 'ocupado') r({ ocupado }); });
   chrome.runtime.sendMessage({ tipo: 'viva' });
-  (async () => { for (;;) { await ciclo(); await esperar(INTERVALO_MS); } })();
+  (async () => { while (window.__ttAg === eu && chrome.runtime?.id) { await ciclo(); await esperar(INTERVALO_MS); } })();
 })();
