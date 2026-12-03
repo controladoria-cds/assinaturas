@@ -225,6 +225,11 @@ a.tag:hover { background: var(--fundo); }
 .pos-caixa { position: absolute; display: flex; align-items: center; gap: 4px; padding: 0 4px; overflow: hidden; box-sizing: border-box; cursor: grab; touch-action: none; user-select: none;
   border: 2px solid var(--c, var(--tinta)); background: rgba(255,255,255,.82); color: var(--tinta); font-size: 12px; line-height: 1.1; }
 .pos-caixa .pos-nome, .pos-chip .pos-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-pagina { container-type: inline-size; }
+.pos-caixa { display: block; position: absolute; padding: 0 2px; font-family: Helvetica, Arial, sans-serif; font-size: calc(7 * var(--pt, 1px)); line-height: calc(8.5 * var(--pt, 1px)); color: #000; }
+.pos-caixa .pos-txt { display: block; white-space: nowrap; overflow: hidden; }
+.pos-caixa .pos-nome { display: inline; }
+.pos-caixa > .pos-num { position: absolute; top: 0; right: 0; min-width: 0; height: auto; padding: 0 3px; border-radius: 0 0 0 3px; font-size: 10px; line-height: 14px; }
 .pos-caixa.ativa { border-width: 3px; background: rgba(255,255,255,.95); }
 .pos-caixa.arrastando { cursor: grabbing; }
 .pos-caixa:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }

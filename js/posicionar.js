@@ -66,7 +66,9 @@ if (raiz && arquivo) {
     c.style.top = `${num(l.y.value) * 100}%`;
     c.style.width = `${(BOX_W / p.wPt) * 100}%`;
     c.style.height = `${(BOX_H / p.hPt) * 100}%`;
-    c.innerHTML = '<b class="pos-num"></b><span class="pos-nome"></span>';
+    c.style.setProperty("--pt", `${100 / p.wPt}cqw`); // 1 pt do PDF na tela; o texto escala com a pagina
+    // Previa do carimbo final (mesmo texto/layout do PDF); o numero identifica o signatario.
+    c.innerHTML = '<b class="pos-num"></b><span class="pos-txt">Assinado eletronicamente por:<br><span class="pos-nome"></span><br>CPF: ***.000.000-**<br>Data: 00/00/0000 00:00:00 -03:00</span>';
     c.querySelector(".pos-num").textContent = l.i + 1;
     c.querySelector(".pos-nome").textContent = rotulo(l);
     c.setAttribute("aria-label", `Assinatura de ${rotulo(l)}, ordem ${l.i + 1}, página ${l.pagina.value}. Use as setas para mover; Delete remove.`);
