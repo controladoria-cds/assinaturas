@@ -34,7 +34,9 @@ async function aplicar(pub, dir) {
   // O manifest novo nao pode trazer permissoes/sites novos nem outra versao: sem pedir nada ao usuario, uma extensao sem pacote ganha tudo ao recarregar.
   const mNovo = JSON.parse(new TextDecoder().decode(arq.find((a) => a[0] === 'manifest.json')[1])), mAtual = chrome.runtime.getManifest();
   if (mNovo.version !== pub.versao) throw new Error('manifest publicado esta em outra versao (' + mNovo.version + ')');
-  for (const k of ['permissions', 'host_permissions', 'content_scripts']) if (JSON.stringify(mNovo[k] || []) !== JSON.stringify(mAtual[k] || [])) throw new Error('a versao nova muda ' + k + ': reinstale pelo zip do app');
+  // getManifest() devolve o content_scripts com campos padrao acrescentados pelo Chrome (run_at, all_frames...): compara so sites e arquivos
+  const sigM = (m) => JSON.stringify({ p: m.permissions || [], h: m.host_permissions || [], c: (m.content_scripts || []).map((x) => ({ m: x.matches, j: x.js })) });
+  if (sigM(mNovo) !== sigM(mAtual)) throw new Error('a versao nova muda permissoes, sites ou scripts: reinstale pelo zip do app');
   arq.sort((a, b) => (a[0] === 'manifest.json') - (b[0] === 'manifest.json'));
   for (const [nome, buf] of arq) { const w = await (await dir.getFileHandle(nome, { create: true })).createWritable(); await w.write(buf); await w.close(); }
 }

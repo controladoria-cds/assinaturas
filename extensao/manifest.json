@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Termos - Agente Outlook",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Envia sozinho os e-mails do app Assinaturas (convites, copias e documento assinado) pelo Outlook web.",
   "permissions": [
     "storage",
