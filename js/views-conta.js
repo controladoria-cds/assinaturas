@@ -87,6 +87,7 @@ TT.V = TT.V || {};
     let busca = "", senha = null; // senha temporária: guardada aqui, sobrevive a qualquer re-render
     el.innerHTML = h`<div class="cabeca"><div><h1>Usuários</h1><p class="sub">Quem entra no app. Só administradores criam, alteram e apagam contas.</p></div></div>
       <div id="u-temp"></div>
+      <div id="u-editor"></div>
       <section class="cartao" aria-labelledby="t-novo"><div class="cartao-cab c-cinza">${icone("i-pessoa")}<h2 id="t-novo">Novo usuário</h2></div><div class="cartao-corpo">
         <form id="form-u" novalidate><ul class="msgs" id="u-erro" role="alert" hidden></ul>
         <div class="campo"><label for="u-nome">Nome</label><input id="u-nome" name="nome" autocomplete="off" maxlength="80" placeholder="Ex.: Maria Souza…" required></div>
@@ -115,7 +116,7 @@ TT.V = TT.V || {};
         ${vis.length ? vis.map((c) => h`<tr><td data-rotulo="Nome">${c.nome || "-"}</td><td data-rotulo="E-mail">${c.email}</td>
           <td data-rotulo="Papel"><select name="papel" autocomplete="off" data-papel="${c.id}" aria-label="Papel de ${c.email}" ${c.id === eu.id ? "disabled" : ""}>${PAPEIS.map(([v, r]) => h`<option value="${v}" ${v === papelDe(c) ? "selected" : ""}>${r}</option>`)}</select></td>
           <td data-rotulo="Último acesso">${c.ultimo_acesso ? TT.u.dh(c.ultimo_acesso) : "-"}</td>
-          <td data-rotulo="Ações"><div class="acoes-linha"><button type="button" class="link-btn" data-redef="${c.id}" aria-label="Redefinir senha de ${c.email}">Redefinir senha</button>
+          <td data-rotulo="Ações"><div class="acoes-linha"><button type="button" class="link-btn" data-editar="${c.id}" aria-label="Editar ${c.email}">Editar</button><button type="button" class="link-btn" data-redef="${c.id}" aria-label="Redefinir senha de ${c.email}">Redefinir senha</button>
             ${c.id === eu.id ? "" : h`<button type="button" class="link-btn link-perigo" data-apagar="${c.id}" aria-label="Apagar conta de ${c.email}">Apagar conta</button>`}</div></td></tr>`)
           : h`<tr><td colspan="5" class="vazio">Nenhum usuário encontrado.</td></tr>`}</tbody></table>`.s;
       const alvo = foco && ($(foco) || $("#u-busca"));
@@ -150,7 +151,29 @@ TT.V = TT.V || {};
     };
     el.onclick = async (e) => {
       if (e.target.closest("#u-temp-ok")) { senha = null; $("#u-temp").innerHTML = ""; $("#u-busca").focus(); return; }
-      const r = e.target.closest("[data-redef]"), a = e.target.closest("[data-apagar]");
+      const r = e.target.closest("[data-redef]"), a = e.target.closest("[data-apagar]"), ed = e.target.closest("[data-editar]");
+      if (e.target.closest("#u-ed-fechar")) { $("#u-editor").innerHTML = ""; return; }
+      if (ed) {
+        const c = lista.find((x) => x.id === ed.dataset.editar);
+        $("#u-editor").innerHTML = h`<section class="cartao" aria-labelledby="t-ed"><div class="cartao-cab c-azul">${icone("i-pessoa")}<h2 id="t-ed">Editar ${c.email}</h2></div><div class="cartao-corpo">
+          <form id="form-ed" novalidate><ul class="msgs" id="u-ed-erro" role="alert" hidden></ul>
+          <div class="campo"><label for="ed-nome">Nome</label><input id="ed-nome" name="nome" value="${c.nome || ""}" maxlength="80" autocomplete="off"></div>
+          <div class="campo"><label for="ed-senha">Nova senha (opcional)</label><input id="ed-senha" name="senha" type="text" autocomplete="off" spellcheck="false" placeholder="Deixe em branco para manter…">
+            <div class="ajuda">De 8 a 72 caracteres. O login é o mesmo do Controle de Saída: a senha muda nos dois.</div></div>
+          <div class="acoes"><button class="btn btn-acao" id="ed-salvar">Salvar</button><button type="button" class="btn" id="u-ed-fechar">Fechar</button></div></form></div></section>`.s;
+        $("#ed-nome").focus();
+        const erroEd = (m) => { const u = $("#u-ed-erro"); u.hidden = false; u.innerHTML = h`<li class="error">${m}</li>`.s; };
+        $("#form-ed").addEventListener("submit", TT.acao($("#ed-salvar"), async () => {
+          $("#u-ed-erro").hidden = true;
+          const nome = $("#ed-nome").value.trim(), nova = $("#ed-senha").value;
+          if (!nome) return erroEd("Informe o nome.");
+          if (nova && (nova.length < 8 || nova.length > 72)) return erroEd("A senha precisa ter de 8 a 72 caracteres.");
+          await api().usuarios.alterar({ id: c.id, nome, ...(nova ? { senha: nova } : {}), ...flags(papelDe(c)) });
+          c.nome = nome; tabela(); $("#u-editor").innerHTML = "";
+          TT.msg(nova ? `${c.email} atualizado e senha alterada.` : `${c.email} atualizado.`);
+        }, (m, e) => erroEd(TT.erroAmigavel(e, { servidor: true }))));
+        return;
+      }
       if (r) {
         const c = lista.find((x) => x.id === r.dataset.redef);
         if (!(await TT.dialogo({ titulo: "Redefinir a senha?", texto: `Gera uma senha temporária para ${c.email}. A senha atual deixa de valer.`, confirmar: "Redefinir", cancelar: "Cancelar" }))) return r.focus();

@@ -70,7 +70,7 @@ window.TT = window.TT || {};
     docs: {
       listar: async () => ok(await exige().from("documentos").select("id,titulo,status,prazo,tags,criado_em,ordem,signatarios(id,estado)").order("criado_em", { ascending: false })),
       async obter(id) {
-        const doc = ok(await exige().from("documentos").select("*, signatarios(id,ordem,nome,cpf,email,pagina,x,y,estado,convidado_em)").eq("id", id).single());
+        const doc = ok(await exige().from("documentos").select("*, signatarios(id,ordem,nome,cpf,email,pagina,x,y,w,h,estado,convidado_em)").eq("id", id).single());
         const eventos = ok(await sb.from("auditoria").select("evento,ator,detalhe,ip,criado_em").eq("documento_id", id).order("criado_em", { ascending: false }));
         doc.signatarios.sort((a, b) => a.ordem - b.ordem);
         return { doc, sigs: doc.signatarios, eventos };
@@ -90,7 +90,7 @@ window.TT = window.TT || {};
           }));
           ok(await s.from("signatarios").insert(d.sigs.map((g, i) => ({
             documento_id: id, ordem: i + 1, nome: g.nome, cpf: g.cpf || null, email: g.email,
-            pagina: g.pagina ?? null, x: g.x ?? null, y: g.y ?? null, estado: "aguardando",
+            pagina: g.pagina ?? null, x: g.x ?? null, y: g.y ?? null, ...(g.w ? { w: g.w, h: g.h } : {}), estado: "aguardando",
           }))));
         } catch (e) {
           await s.storage.from(c.BUCKET).remove([path]);
@@ -101,7 +101,7 @@ window.TT = window.TT || {};
       },
       async salvarPosicoes(id, pos) {
         for (const p of pos) {
-          const r = ok(await exige().from("signatarios").update({ pagina: p.pagina, x: p.x, y: p.y }).eq("id", p.id).eq("documento_id", id).select("id"));
+          const r = ok(await exige().from("signatarios").update({ pagina: p.pagina, x: p.x, y: p.y, ...(p.w ? { w: p.w, h: p.h } : {}) }).eq("id", p.id).eq("documento_id", id).select("id"));
           if (!r.length) throw new Error("Não foi possível salvar a posição (sem permissão ou signatário não encontrado).");
         }
       },

@@ -7,7 +7,7 @@ const arquivo = document.getElementById("id_arquivo");
 
 if (raiz && arquivo) {
   raiz._pags = () => paginas;
-  const BOX_W = 166, BOX_H = 41;
+  const BOX_W = 166, BOX_H = 41, ESC_MIN = 0.5, ESC_MAX = 2; // tamanho base; cada signatario tem uma escala (hidden "escala")
   const chips = document.getElementById("pos-chips");
   const estado = document.getElementById("pos-estado");
   const painel = document.getElementById("pos-paginas");
@@ -21,6 +21,12 @@ if (raiz && arquivo) {
     y: el.querySelector('[name="y"]'),
     caixa: null,
   }));
+  linhas.forEach((l) => { // escala por signatario: input hidden criado aqui, lido por views-staff.lerPosicoes
+    l.escala = l.el.querySelector('[name="escala"]') || Object.assign(document.createElement("input"), { type: "hidden", name: "escala", value: "1" });
+    if (!l.escala.parentNode) l.el.append(l.escala);
+  });
+  const esc = (l) => Math.min(Math.max(Number(l.escala.value) || 1, ESC_MIN), ESC_MAX);
+  const bw = (l) => BOX_W * esc(l), bh = (l) => BOX_H * esc(l);
   let paginas = []; // { n, wrap, wPt, hPt }
   let ativo = -1;
   let pagSel = 1;
@@ -40,7 +46,7 @@ if (raiz && arquivo) {
 
   function grava(l, pagina, x, y) {
     const p = paginas[pagina - 1];
-    const fx = BOX_W / p.wPt, fy = BOX_H / p.hPt;
+    const fx = bw(l) / p.wPt, fy = bh(l) / p.hPt;
     l.pagina.value = String(pagina);
     l.x.value = clamp(x, 1 - fx).toFixed(4);
     l.y.value = clamp(y, 1 - fy).toFixed(4);
@@ -64,14 +70,14 @@ if (raiz && arquivo) {
     c.setAttribute("role", "button");
     c.style.left = `${num(l.x.value) * 100}%`;
     c.style.top = `${num(l.y.value) * 100}%`;
-    c.style.width = `${(BOX_W / p.wPt) * 100}%`;
-    c.style.height = `${(BOX_H / p.hPt) * 100}%`;
-    c.style.setProperty("--pt", `${100 / p.wPt}cqw`); // 1 pt do PDF na tela; o texto escala com a pagina
+    c.style.width = `${(bw(l) / p.wPt) * 100}%`;
+    c.style.height = `${(bh(l) / p.hPt) * 100}%`;
+    c.style.setProperty("--pt", `${(100 / p.wPt) * esc(l)}cqw`); // 1 pt do PDF na tela; o texto escala com a pagina
     // Previa do carimbo final (mesmo texto/layout do PDF); o numero identifica o signatario.
     c.innerHTML = '<b class="pos-num"></b><span class="pos-txt">Assinado eletronicamente por:<br><span class="pos-nome"></span><br>CPF: ***.000.000-**<br>Data: 00/00/0000 00:00:00 -03:00</span>';
     c.querySelector(".pos-num").textContent = l.i + 1;
     c.querySelector(".pos-nome").textContent = rotulo(l);
-    c.setAttribute("aria-label", `Assinatura de ${rotulo(l)}, ordem ${l.i + 1}, página ${l.pagina.value}. Use as setas para mover; Delete remove.`);
+    c.setAttribute("aria-label", `Assinatura de ${rotulo(l)}, ordem ${l.i + 1}, página ${l.pagina.value}. Use as setas para mover, + e - para mudar o tamanho; Delete remove.`);
     c.classList.toggle("ativa", l.i === ativo);
     c.addEventListener("focus", () => escolher(l.i, false));
     c.addEventListener("keydown", (e) => teclado(e, l));
@@ -80,7 +86,14 @@ if (raiz && arquivo) {
     l.caixa = c;
   }
 
+  // Muda o tamanho do carimbo (passo de 10%) mantendo o canto superior esquerdo; o texto do PDF escala junto.
+  function redimensionar(l, delta) {
+    l.escala.value = String(Math.min(Math.max(+(esc(l) + delta).toFixed(2), ESC_MIN), ESC_MAX));
+    grava(l, num(l.pagina.value), num(l.x.value), num(l.y.value));
+  }
+
   function teclado(e, l) {
+    if (e.key === "+" || e.key === "-") { e.preventDefault(); redimensionar(l, e.key === "+" ? 0.1 : -0.1); l.caixa.focus(); return; }
     const passo = e.shiftKey ? 0.05 : 0.01;
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (d) {
@@ -107,8 +120,8 @@ if (raiz && arquivo) {
     c.setPointerCapture(e.pointerId);
     c.classList.add("arrastando");
     const mover = (ev) => {
-      c.style.left = `${clamp((ev.clientX - dx - r.left) / r.width, 1 - BOX_W / p.wPt) * 100}%`;
-      c.style.top = `${clamp((ev.clientY - dy - r.top) / r.height, 1 - BOX_H / p.hPt) * 100}%`;
+      c.style.left = `${clamp((ev.clientX - dx - r.left) / r.width, 1 - bw(l) / p.wPt) * 100}%`;
+      c.style.top = `${clamp((ev.clientY - dy - r.top) / r.height, 1 - bh(l) / p.hPt) * 100}%`;
     };
     const fim = (ev) => {
       c.removeEventListener("pointermove", mover);
@@ -128,8 +141,8 @@ if (raiz && arquivo) {
     if (!l || e.target !== p.canvas) return;
     const r = p.wrap.getBoundingClientRect();
     grava(l, p.n,
-      (e.clientX - r.left) / r.width - BOX_W / p.wPt / 2,
-      (e.clientY - r.top) / r.height - BOX_H / p.hPt / 2);
+      (e.clientX - r.left) / r.width - bw(l) / p.wPt / 2,
+      (e.clientY - r.top) / r.height - bh(l) / p.hPt / 2);
     l.caixa.focus();
   }
 
@@ -169,6 +182,14 @@ if (raiz && arquivo) {
     rem.textContent = "Remover posição";
     rem.disabled = !tem(linhas[ativo]);
     rem.addEventListener("click", () => { limpa(linhas[ativo]); });
+    const tam = (rotulo, aria, delta) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn btn-peq"; b.textContent = rotulo; b.setAttribute("aria-label", aria);
+      b.disabled = !tem(linhas[ativo]);
+      b.addEventListener("click", () => { const l = linhas[ativo]; redimensionar(l, delta); l.caixa.focus(); });
+      return b;
+    };
+    const menor = tam("Menor", "Diminuir o carimbo", -0.1), maior = tam("Maior", "Aumentar o carimbo", 0.1);
     // Alternativa ao clique no canvas: coloca a caixa do ativo na página escolhida (depois move com as setas).
     const ctl = document.createElement("span");
     ctl.className = "pos-pag-ctl";
@@ -186,7 +207,7 @@ if (raiz && arquivo) {
     sel.addEventListener("change", () => { pagSel = Number(sel.value); rotCol(); });
     col.addEventListener("click", () => { const l = linhas[ativo]; if (l) { grava(l, Number(sel.value), 0.1, 0.1); l.caixa.focus(); } });
     ctl.append(sel, col);
-    chips.replaceChildren(...nos, rem, ctl);
+    chips.replaceChildren(...nos, menor, maior, rem, ctl);
   }
 
   async function carregar() {

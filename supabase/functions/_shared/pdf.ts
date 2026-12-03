@@ -21,14 +21,14 @@ function carimbo(page: PDFPage, m: Marca, i: number, codigo: string, f: PDFFont,
   const x = Math.min(Math.max(left, 0), Math.max(W - m.w, 0));
   const y = Math.min(Math.max(H - top - m.h, 0), Math.max(H - m.h, 0));
   // Estilo B4: texto preto sem caixa, 4 linhas e um traco embaixo. shortcut: fuso fixo -03:00 (Brasilia sem horario de verao); `codigo` fica so no certificado.
-  const PRETO = rgb(0, 0, 0), S = 7, L = 8.5;
+  const PRETO = rgb(0, 0, 0), e = m.w / 166, S = 7 * e, L = 8.5 * e; // texto escala com a largura da caixa (base 166 pt)
   const cpf = mascararCpf(m.cpf);
   const linhas = ["Assinado eletronicamente por:", t(m.nome, 60), ...(cpf ? [`CPF: ${cpf}`] : []), `Data: ${fmtBRT(m.assinado_em)} -03:00`];
   linhas.forEach((s, k) => {
-    let txt = s; while (txt.length > 3 && f.widthOfTextAtSize(txt, S) > m.w - 4) txt = txt.slice(0, -1);
-    page.drawText(txt, { x: x + 2, y: y + m.h - 8 - k * L, size: S, font: f, color: PRETO });
+    let txt = s; while (txt.length > 3 && f.widthOfTextAtSize(txt, S) > m.w - 4 * e) txt = txt.slice(0, -1);
+    page.drawText(txt, { x: x + 2 * e, y: y + m.h - 8 * e - k * L, size: S, font: f, color: PRETO });
   });
-  page.drawLine({ start: { x, y: y + 2 }, end: { x: x + m.w, y: y + 2 }, thickness: 0.5, color: PRETO });
+  page.drawLine({ start: { x, y: y + 2 * e }, end: { x: x + m.w, y: y + 2 * e }, thickness: 0.5, color: PRETO });
 }
 
 /** Original + carimbos + paginas de certificado. Lanca se o PDF for protegido/ilegivel. */

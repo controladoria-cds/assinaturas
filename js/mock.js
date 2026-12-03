@@ -64,7 +64,7 @@ TT.mock = {
           return atraso({ ok: true, modo: "apagado" });
         },
         redefinirSenha: async () => atraso({ ok: true, senha_temporaria: "Tmp-" + uid().slice(0, 8) }),
-        async alterar(d) { Object.assign(contas.find((c) => c.id === d.id), { staff: !!d.staff, admin: !!d.admin }); return atraso({ ok: true }); },
+        async alterar(d) { Object.assign(contas.find((c) => c.id === d.id), { staff: !!d.staff, admin: !!d.admin }, d.nome ? { nome: d.nome } : {}); return atraso({ ok: true }); },
       },
       sair: async () => { u = null; try { sessionStorage.removeItem("tt_mock_user"); } catch (_) { /* sem storage */ } },
 

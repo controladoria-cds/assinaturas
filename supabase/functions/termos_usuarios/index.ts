@@ -81,9 +81,16 @@ servir(async (req, c, db) => {
       const { data: au, error: ea } = await db.auth.admin.getUserById(id);
       if (ea || !au?.user) throw new Erro(404, "usuario_nao_encontrado", "Usuario nao encontrado.");
       const nome = texto(c.nome) || au.user.user_metadata?.nome || au.user.email;
+      if (nome.length > 80) throw new Erro(400, "nome_invalido", "Nome com ate 80 caracteres.");
+      const senha = typeof c.senha === "string" ? c.senha : ""; // opcional: define a senha escolhida (o login e compartilhado com o controle-saida)
+      if (senha && (senha.length < 8 || senha.length > 72)) throw new Erro(400, "senha_invalida", "A senha precisa ter de 8 a 72 caracteres.");
       const { error } = await db.from("perfis_termos").upsert({ id, nome, ...f });
       if (error) throw new Erro(500, "db", error.message);
-      await audit("usuario_alterado", { id, email: au.user.email, ...f });
+      if (senha) {
+        const { error: es } = await db.auth.admin.updateUserById(id, { password: senha });
+        if (es) throw new Erro(400, "auth", traduzir(es.message));
+      }
+      await audit("usuario_alterado", { id, email: au.user.email, ...f, nome, senha_redefinida: !!senha });
       return { ok: true };
     }
 

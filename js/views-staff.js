@@ -70,7 +70,8 @@ TT.V = TT.V || {};
       const pagina = parseInt($('[name="pagina"]', l).value, 10), fx = parseFloat($('[name="x"]', l).value), fy = parseFloat($('[name="y"]', l).value);
       const pg = pags[pagina - 1];
       if (!pg || !Number.isFinite(fx) || !Number.isFinite(fy)) return {};
-      return { pagina, ...TT.u.paraPontos(pg, fx, fy) };
+      const e = Math.min(Math.max(parseFloat($('[name="escala"]', l)?.value) || 1, 0.5), 2);
+      return { pagina, ...TT.u.paraPontos(pg, fx, fy), w: +(TT.u.BOX_W * e).toFixed(1), h: +(TT.u.BOX_H * e).toFixed(1) };
     });
   };
 
@@ -271,10 +272,11 @@ TT.V = TT.V || {};
       if (!pg || s.x == null || s.y == null) return;
       const f = TT.u.paraFracao(pg, +s.x, +s.y);
       l.pagina.value = s.pagina; l.x.value = f.x.toFixed(4); l.y.value = f.y.toFixed(4);
+      if (s.w) l.escala.value = (s.w / TT.u.BOX_W).toFixed(2);
     }));
     $("#form-pos").addEventListener("submit", TT.acao($("#salvar"), async () => {
       const pos = lerPosicoes();
-      await api().docs.salvarPosicoes(d.id, sigs.map((s, i) => ({ id: s.id, pagina: pos[i].pagina ?? null, x: pos[i].x ?? null, y: pos[i].y ?? null })));
+      await api().docs.salvarPosicoes(d.id, sigs.map((s, i) => ({ id: s.id, pagina: pos[i].pagina ?? null, x: pos[i].x ?? null, y: pos[i].y ?? null, w: pos[i].w, h: pos[i].h })));
       TT.msg("Posições salvas.");
       location.hash = "#/documento/" + d.id;
     }));
