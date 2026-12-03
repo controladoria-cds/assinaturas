@@ -1,7 +1,7 @@
 // Documento concluido: gera PDF carimbado + certificado, guarda no bucket e envia ao remetente (dono) e a `enviar_para`.
 import { baixar, type Db, enviarEmail, Erro, ler, linkSite } from "./util.ts";
 import { gerarFinal, type Marca } from "./pdf.ts";
-import { sha256hex } from "./regras.ts";
+import { iguais, sha256hex } from "./regras.ts";
 
 export async function finalizarDocumento(db: Db, documentoId: string): Promise<{ pdf_final_path: string; hash_final: string }> {
   const d = ler(await db.from("documentos").select("*").eq("id", documentoId).single());
@@ -11,7 +11,9 @@ export async function finalizarDocumento(db: Db, documentoId: string): Promise<{
     ordem: s.ordem, nome: s.nome, email: s.email, cpf: s.cpf, pagina: s.pagina, x: s.x, y: s.y, w: s.w, h: s.h,
     ip: s.assinatura?.ip ?? null, assinado_em: s.assinatura?.assinado_em, hash_documento: s.assinatura?.hash_documento,
   }));
-  const pdf = await gerarFinal(await baixar(db, d.arquivo_path), {
+  const original = await baixar(db, d.arquivo_path);
+  if (!iguais(await sha256hex(original), d.hash_sha256)) throw new Erro(409, "documento_alterado", "O arquivo original nao confere com o hash registrado. Finalizacao bloqueada.");
+  const pdf = await gerarFinal(original, {
     titulo: d.titulo, codigo_verificacao: d.codigo_verificacao, hash_sha256: d.hash_sha256,
     url_verificar: linkSite(`verificar/${d.codigo_verificacao}`),
   }, marcas);

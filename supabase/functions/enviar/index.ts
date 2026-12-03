@@ -34,7 +34,7 @@ servir(async (req, c, db) => {
       const segredo = cfg("TOKEN_SECRET");
       cfg("SITE_URL");
       for (const s of lista) {
-        const token_hash = await sha256hex(await tokenSignatario(segredo, s.id, d.id));
+        const token_hash = await sha256hex(await tokenSignatario(segredo, s.id, d.id, s.email));
         ler(await db.from("signatarios").update({ token_hash, estado: "aguardando", convidado_em: null }).eq("id", s.id));
       }
       const up = ler(await db.from("documentos").update({ status: "pendente" }).eq("id", d.id).eq("status", "rascunho").select("id"));
@@ -44,7 +44,7 @@ servir(async (req, c, db) => {
       for (const s of lista.filter((x) => liberados.includes(x.id))) await enviarConvite(db, d, s);
       const links = [];
       for (const s of lista) {
-        links.push({ signatario_id: s.id, nome: s.nome, email: s.email, link: linkSite(`assinar/${await tokenSignatario(segredo, s.id, d.id)}`) });
+        links.push({ signatario_id: s.id, nome: s.nome, email: s.email, link: linkSite(`assinar/${await tokenSignatario(segredo, s.id, d.id, s.email)}`) });
       }
       return { ok: true, links };
     }
@@ -78,6 +78,8 @@ servir(async (req, c, db) => {
       const mudouEmail = email !== String(s.email).toLowerCase();
       ler(await db.from("signatarios").update({ nome, email, cpf }).eq("id", s.id));
       await audit("signatario_editado", { signatario_id: s.id, nome, email_anterior: s.email, email_novo: email });
+      // e-mail novo = link novo: o link que foi para o e-mail antigo deixa de valer, mesmo antes de o signatario ser liberado
+      if (d.status === "pendente" && mudouEmail) ler(await db.from("signatarios").update({ token_hash: await sha256hex(await tokenSignatario(cfg("TOKEN_SECRET"), s.id, d.id, email)) }).eq("id", s.id));
       const reenviado = d.status === "pendente" && s.estado === "liberado" && mudouEmail;
       if (reenviado) await enviarConvite(db, d, { id: s.id, nome, email });
       return { ok: true, reenviado };

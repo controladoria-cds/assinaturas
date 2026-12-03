@@ -33,10 +33,20 @@ servir(async (req, c, db) => {
     ler(await db.rpc("registrar_auditoria", { p_doc: d.id, p_ator: sig.nome, p_evento: evento, p_detalhe: detalhe, p_ip: ip }));
 
   // Sem codigo por e-mail: quem tem o link (token unico, enviado ao e-mail do signatario) confirma digitando o proprio e-mail.
-  // shortcut: sem limite de tentativas por link (o token ja e o segredo); limitar se virar abuso.
+  // Limite: 5 erros por link por hora (vale tambem para o e-mail certo enquanto bloqueado); cada erro fica na auditoria com o signatario.
+  const LIMITE_ERROS = 5;
   const checarEmail = async (email: unknown) => {
+    // janela de 1 h, zerada quando o operador reenvia o convite ou corrige o e-mail deste signatario
+    let desde = new Date(Date.now() - 3600e3).toISOString();
+    const reset = ler(await db.from("auditoria").select("criado_em").eq("documento_id", d.id).in("evento", ["convite_reenviado", "signatario_editado"])
+      .eq("detalhe->>signatario_id", sig.id).order("criado_em", { ascending: false }).limit(1));
+    if (reset[0] && reset[0].criado_em > desde) desde = reset[0].criado_em;
+    const r = await db.from("auditoria").select("id", { head: true, count: "exact" })
+      .eq("documento_id", d.id).eq("evento", "email_errado").eq("detalhe->>signatario_id", sig.id).gte("criado_em", desde);
+    if (r.error) throw new Erro(500, "db", r.error.message);
+    if ((r.count ?? 0) >= LIMITE_ERROS) throw new Erro(429, "muitas_tentativas", "Muitas tentativas com e-mail errado. Aguarde 1 hora ou peca um novo link a quem enviou o documento.");
     if (String(email ?? "").trim().toLowerCase() !== String(sig.email).trim().toLowerCase()) {
-      await audit("email_errado");
+      await audit("email_errado", { signatario_id: sig.id });
       throw new Erro(422, "email_errado", "O e-mail digitado nao confere com o do convite.");
     }
   };

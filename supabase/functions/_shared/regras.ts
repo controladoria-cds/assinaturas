@@ -88,9 +88,9 @@ export function prazoVencido(prazo: string | null, agora: Date = new Date()): bo
 }
 
 /** Token do link: derivado (HMAC) para reemitir convite/lembrete sem guardar o token; o banco guarda só o SHA-256. */
-export async function tokenSignatario(segredo: string, signatarioId: string, documentoId: string): Promise<string> {
+export async function tokenSignatario(segredo: string, signatarioId: string, documentoId: string, email: string): Promise<string> { // o e-mail entra no token: corrigir o e-mail invalida o link antigo
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(segredo), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const m = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${documentoId}:${signatarioId}`)));
+  const m = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${documentoId}:${signatarioId}:${String(email).trim().toLowerCase()}`)));
   return btoa(String.fromCharCode(...m)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 

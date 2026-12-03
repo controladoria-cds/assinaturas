@@ -73,7 +73,7 @@ export const linkSite = (caminho: string) => `${cfg("SITE_URL").replace(/\/$/, "
 
 /** Convite/lembrete com o link derivado do token. Devolve o link. */
 export async function enviarConvite(db: Db, d: { id: string; dono: string; titulo: string; prazo: string | null }, s: { id: string; nome: string; email: string }, lembrete = false) {
-  const token = await tokenSignatario(cfg("TOKEN_SECRET"), s.id, d.id);
+  const token = await tokenSignatario(cfg("TOKEN_SECRET"), s.id, d.id, s.email);
   ler(await db.from("signatarios").update({ token_hash: await sha256hex(token) }).eq("id", s.id)); // garante que o link enviado vale
   const link = linkSite(`assinar/${token}`);
   const prazo = d.prazo ? `\nPrazo: ${d.prazo.split("-").reverse().join("/")}` : "";

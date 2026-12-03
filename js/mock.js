@@ -160,7 +160,7 @@ TT.mock = {
         },
       },
       auditoria: { listar: async (ev) => atraso(audit.filter((a) => !ev || a.evento === ev)) },
-      agente: { gerarChave: async () => atraso("tt_" + uid().replace(/-/g, "") + uid().slice(0, 8)) },
+      agente: { filaStatus: async () => ({ paradas: 0, erros: 0 }), gerarChave: async () => atraso("tt_" + uid().replace(/-/g, "") + uid().slice(0, 8)) },
       lotes: { criar: async () => atraso(uid()) },
     };
   },

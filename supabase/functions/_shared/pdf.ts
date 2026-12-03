@@ -77,8 +77,8 @@ function certificado(pdf: PDFDocument, doc: DocInfo, marcas: Marca[], f: PDFFont
     linha(m.nome, { bold: true, size: 10 });
     if (mascararCpf(m.cpf)) linha(`CPF: ${mascararCpf(m.cpf)}`);
     linha(`E-mail: ${m.email}`);
-    linha(`Assinado em: ${fmtBRT(m.assinado_em)} (horario de Brasilia)  IP: ${m.ip ?? "n/d"}`);
-    linha("Autenticacao: codigo de uso unico enviado ao e-mail do signatario.");
+    linha(`Assinado em: ${fmtBRT(m.assinado_em)} (horario de Brasilia)`);
+    linha("Autenticacao: link pessoal enviado ao e-mail do signatario e confirmacao do e-mail digitado por ele.");
     linha(`Hash do documento no ato: ${m.hash_documento}`, { size: 7.5, cor: CINZA });
     y -= 8;
   }

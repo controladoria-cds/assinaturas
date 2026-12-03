@@ -125,7 +125,7 @@
               if (e.message === 'JANELA') { precisaClique = true; estado('Termos: janela de redacao falhou. Clique aqui para tentar', '#c60'); break; }
               await fila({ acao: 'erro', id, erro: String(e.message).slice(0, 250) }); continue;
             }
-            if (!r) { await fila({ acao: 'erro', id, erro: 'Clicou em Enviar mas nao confirmei; confira Itens Enviados' }); continue; }
+            if (!r) { await fila({ acao: 'erro', id, definitivo: true, erro: 'Clicou em Enviar mas nao confirmei; confira Itens Enviados' }); continue; }
             enviados.add(id);
           }
           await fila({ acao: 'ok', id });

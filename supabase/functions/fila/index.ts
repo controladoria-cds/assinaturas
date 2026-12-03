@@ -7,6 +7,9 @@ servir(async (_req, c, db) => {
   if (typeof c.chave !== "string" || !c.chave) throw new Erro(401, "chave_invalida");
   const ag = ler(await db.from("agentes").select("dono").eq("chave_hash", await sha256hex(c.chave)).maybeSingle());
   if (!ag) throw new Erro(401, "chave_invalida", "Chave do agente invalida: gere outra no painel.");
+  // quem perdeu o acesso ao app perde tambem a chave (a chave nao expira sozinha)
+  const perfil = ler(await db.from("perfis_termos").select("staff").eq("id", ag.dono).maybeSingle());
+  if (!perfil?.staff) throw new Erro(401, "chave_invalida", "Este usuario nao tem mais acesso ao app.");
 
   switch (c.acao ?? "listar") {
     case "listar": {
@@ -24,8 +27,16 @@ servir(async (_req, c, db) => {
     }
     case "ok":
     case "erro": {
-      const marca = c.acao === "ok" ? { enviado_em: new Date().toISOString() } : { erro: String(c.erro ?? "erro").slice(0, 250) };
-      const up = ler(await db.from("fila_email").update(marca).eq("id", String(c.id ?? "")).eq("dono", ag.dono).select("id"));
+      const id = String(c.id ?? "");
+      let marca: Record<string, unknown>;
+      if (c.acao === "ok") marca = { enviado_em: new Date().toISOString() };
+      else {
+        // falha antes de clicar em Enviar: tenta de novo, ate 3 vezes. `definitivo` (clicou e nao confirmou) nunca repete: evita e-mail duplicado.
+        const it = ler(await db.from("fila_email").select("tentativas").eq("id", id).eq("dono", ag.dono).maybeSingle());
+        const n = (it?.tentativas ?? 0) + 1;
+        marca = c.definitivo === true || n >= 3 ? { erro: String(c.erro ?? "erro").slice(0, 250), tentativas: n } : { tentativas: n };
+      }
+      const up = ler(await db.from("fila_email").update(marca).eq("id", id).eq("dono", ag.dono).select("id"));
       if (!up.length) throw new Erro(404, "item_nao_encontrado");
       return { ok: true };
     }

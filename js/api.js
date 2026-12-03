@@ -132,7 +132,18 @@ window.TT = window.TT || {};
       },
     },
     // Chave do agente local de e-mail: gerar invalida a anterior; o texto (tt_...) aparece uma vez.
-    agente: { gerarChave: async () => ok(await exige().rpc("gerar_chave_agente")) },
+    agente: {
+      gerarChave: async () => ok(await exige().rpc("gerar_chave_agente")),
+      // e-mails parados ha mais de 10 min (sem envio nem erro) e com erro nas ultimas 24 h; RLS: so os do proprio usuario (admin ve todos)
+      async filaStatus() {
+        const q = () => exige().from("fila_email").select("id", { count: "exact", head: true });
+        const [p, e] = await Promise.all([
+          q().is("enviado_em", null).is("erro", null).lt("criado_em", new Date(Date.now() - 10 * 60e3).toISOString()),
+          q().not("erro", "is", null).gte("criado_em", new Date(Date.now() - 24 * 3600e3).toISOString()),
+        ]);
+        return { paradas: p.count || 0, erros: e.count || 0 };
+      },
+    },
     lotes: { criar: async ({ modelo_id, titulo }) => { const id = crypto.randomUUID(); ok(await exige().from("lotes").insert({ id, dono: usuario.id, modelo_id, titulo })); return id; } },
   };
 })(window.TT);

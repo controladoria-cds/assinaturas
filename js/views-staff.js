@@ -44,6 +44,13 @@ TT.V = TT.V || {};
         : docs.length ? h`<div class="vazio">Nenhum documento nesta aba.</div>`
         : h`<div class="vazio">Nenhum documento ainda. <a class="btn btn-acao" href="#/novo">Novo documento</a></div>`}`);
     $("#busca").addEventListener("submit", (e) => { e.preventDefault(); location.hash = href({ q: $("#q").value.trim() }); });
+    // Aviso de fila parada: sem isso, "o link nao chegou" so aparece quando o signatario reclama.
+    api().agente.filaStatus().then(({ paradas, erros }) => {
+      const cab = $(".cabeca");
+      if (!cab || !(paradas || erros)) return;
+      const txt = [paradas ? `${paradas} e-mail${paradas > 1 ? "s" : ""} na fila há mais de 10 minutos` : "", erros ? `${erros} com erro nas últimas 24 horas` : ""].filter(Boolean).join("; ");
+      cab.insertAdjacentHTML("afterend", h`<div class="faixa-res faixa-aviso" role="status">${icone("i-st-expirado")}<span>${txt}. Confira se o navegador com a extensão está aberto e o Outlook na web logado. <a href="#/agente">Agente de e-mail</a></span></div>`.s);
+    }).catch(() => {});
   };
 
   // ---------- campos de signatários + posicionador (novo e posicionar) ----------
@@ -150,7 +157,6 @@ TT.V = TT.V || {};
     const id = p[0];
     mostrar(el, h`<p class="ajuda" role="status" aria-live="polite">Carregando…</p>`);
     const { doc: d, sigs, eventos } = await api().docs.obter(id);
-    const ipIgual = new Set(await api().docs.ipCoincide(id));
     TT.titulo(d.titulo);
     const nome = (sid) => (sigs.find((s) => s.id === sid) || {}).nome || "";
     const aba = ABAS.find((a) => a[2].includes(d.status))[0];
@@ -174,14 +180,14 @@ TT.V = TT.V || {};
       <section class="cartao cartao-largo" aria-labelledby="t-sig"><div class="cartao-cab c-azul">${icone("i-pessoa")}<h2 id="t-sig">Signatários</h2></div>
         <table><thead><tr><th scope="col">#</th><th scope="col">Signatário</th><th scope="col" class="col-sec">CPF</th><th scope="col" class="col-sec">Posição</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead><tbody>
         ${sigs.map((s) => h`<tr><td>${s.ordem}</td><td>${s.nome}<br><span class="ajuda">${s.email}</span></td><td class="col-sec">${s.cpf || "-"}</td>
-          <td class="col-sec">${s.pagina ? "Pág. " + s.pagina : "Padrão"}</td><td>${st(SIG, s.estado)}${s.estado === "assinado" && ipIgual.has(s.id) ? h`<br><span class="aviso-ip">Assinado do mesmo IP de quem criou o documento. Confira com o signatário.</span>` : ""}</td><td>${d.status === "pendente" && s.estado === "liberado" ? h`<button class="link-btn" data-reenviar="${s.id}" aria-label="Reenviar o convite para ${s.nome}">Reenviar</button>` : ""}</td></tr>`)}</tbody></table></section>
+          <td class="col-sec">${s.pagina ? "Pág. " + s.pagina : "Padrão"}</td><td>${st(SIG, s.estado)}</td><td>${d.status === "pendente" && s.estado === "liberado" ? h`<button class="link-btn" data-reenviar="${s.id}" aria-label="Reenviar o convite para ${s.nome}">Reenviar</button>` : ""}</td></tr>`)}</tbody></table></section>
       <section class="cartao cartao-largo" aria-labelledby="t-ver"><div class="cartao-cab">${icone("i-validar")}<h2 id="t-ver">Verificação</h2></div>
         <div class="cartao-corpo"><div class="grade" style="grid-template-columns:1fr 1fr"><div><span class="rotulo">Código</span><span class="valor">${d.codigo_verificacao || "-"}</span></div>
         <div><span class="rotulo">Página pública</span><span class="valor"><a href="#/verificar/${d.codigo_verificacao}">Abrir</a></span></div></div>
         <p class="ajuda">SHA‑256 do PDF:</p><p class="mono" translate="no">${d.hash_sha256 || "-"}</p></div></section>
       <section class="cartao cartao-largo" aria-labelledby="t-ev"><div class="cartao-cab">${icone("i-auditoria")}<h2 id="t-ev">Eventos</h2></div>
-        ${eventos.length ? h`<table><thead><tr><th scope="col">Data</th><th scope="col">Operação</th><th scope="col">Usuário</th><th scope="col" class="col-sec">IP</th></tr></thead><tbody>
-        ${eventos.map((e) => h`<tr><td>${dh(e.criado_em)}</td><td>${rotuloEvento(e.evento)}</td><td>${e.ator}</td><td class="col-sec">${e.ip || "-"}</td></tr>`)}</tbody></table>` : h`<div class="cartao-corpo">Nenhum evento ainda.</div>`}</section>`);
+        ${eventos.length ? h`<table><thead><tr><th scope="col">Data</th><th scope="col">Operação</th><th scope="col">Usuário</th></tr></thead><tbody>
+        ${eventos.map((e) => h`<tr><td>${dh(e.criado_em)}</td><td>${rotuloEvento(e.evento)}</td><td>${e.ator}</td></tr>`)}</tbody></table>` : h`<div class="cartao-corpo">Nenhum evento ainda.</div>`}</section>`);
 
     const abrir = async (path, nomeArq) => { const b = await api().docs.baixar(path); window.open(URL.createObjectURL(b), "_blank") || TT.u.baixar(b, nomeArq); };
     const liga = (sel, fn) => { const b = $(sel); if (b) b.addEventListener("click", TT.acao(b, fn)); };
@@ -335,9 +341,9 @@ TT.V = TT.V || {};
     mostrar(el, h`<div class="cabeca"><div><h1>Auditoria</h1><p class="sub">Somente leitura. Últimos 300 registros.</p></div></div>
       <nav class="filtros" aria-label="Filtrar por evento"><a href="#/auditoria" ${ev ? "" : h`aria-current="page"`}>Todos</a>
       ${eventos.map((e) => h`<a href="#/auditoria?evento=${encodeURIComponent(e)}" title="${e}" ${ev === e ? h`aria-current="page"` : ""}>${rotuloEvento(e)}</a>`)}</nav>
-      <table><thead><tr><th scope="col">Quando</th><th scope="col">Ator</th><th scope="col">Evento</th><th scope="col">Documento</th><th scope="col">IP</th></tr></thead><tbody>
+      <table><thead><tr><th scope="col">Quando</th><th scope="col">Ator</th><th scope="col">Evento</th><th scope="col">Documento</th></tr></thead><tbody>
       ${logs.length ? logs.map((l) => h`<tr><td>${dh(l.criado_em)}</td><td>${l.ator}</td><td title="${l.evento}">${rotuloEvento(l.evento)}</td>
-        <td>${l.documento_id ? h`<a href="#/documento/${l.documento_id}">${(l.documentos && l.documentos.titulo) || "Abrir"}</a>` : "-"}</td><td>${l.ip || "-"}</td></tr>`) : h`<tr><td colspan="5" class="vazio">Sem registros.</td></tr>`}</tbody></table>`);
+        <td>${l.documento_id ? h`<a href="#/documento/${l.documento_id}">${(l.documentos && l.documentos.titulo) || "Abrir"}</a>` : "-"}</td></tr>`) : h`<tr><td colspan="4" class="vazio">Sem registros.</td></tr>`}</tbody></table>`);
   };
 
   // ---------- validar ----------
