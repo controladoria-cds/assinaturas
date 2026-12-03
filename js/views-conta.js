@@ -171,8 +171,10 @@ TT.V = TT.V || {};
         a.disabled = true;
         try {
           const o = await api().usuarios.excluir(c.id);
-          lista = await api().usuarios.listar();
+          // Atualiza a lista na hora, sem uma 2a chamada ao servidor (era metade da espera); confere em segundo plano.
+          lista = o && o.modo === "acesso_removido" ? lista.map((u) => (u.id === c.id ? { ...u, staff: false, admin: false } : u)) : lista.filter((u) => u.id !== c.id);
           tabela("#u-busca");
+          api().usuarios.listar().then((l) => { lista = l; tabela("#u-busca"); }).catch(() => {});
           if (o && o.modo === "acesso_removido") TT.msg(`Acesso de ${c.email} ao Termos removido. O login continua, porque a pessoa também usa o Controle de Saída ou tem histórico no Termos.`, "info");
           else TT.msg(`Conta de ${c.email} apagada.`);
         } catch (err) {
