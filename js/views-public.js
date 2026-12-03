@@ -50,6 +50,7 @@ TT.V = TT.V || {};
     let r;
     try { r = await TT.api.fn("assinar", { acao: "abrir", token }); } catch (e) {
       console.error(e);
+      TT.titulo("Link inválido");
       pub(el, h`<div class="centro centro-largo"><h1>Link inválido</h1><p><span class="st st-expirado">${icone("i-st-expirado")}Não foi possível abrir</span></p><p>${TT.erroAmigavel(e)}</p></div>`);
       return;
     }

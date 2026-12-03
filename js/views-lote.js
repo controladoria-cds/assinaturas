@@ -91,7 +91,7 @@ TT.V = TT.V || {};
           ${saida.map((s) => h`<tr><td>${s.nome}<br><span class="ajuda">${s.email}</span></td><td>${s.id ? h`<a href="#/documento/${s.id}" aria-label="Abrir documento de ${s.nome}">Abrir</a>` : "-"}</td>
             <td>${s.erro ? h`<span class="st st-expirado">${icone("i-st-expirado")}${s.erro}</span>` : st(DOC, s.status)}</td>
             ${enviar ? h`<td>${s.link ? h`<span class="link-copiar"><input readonly name="link" autocomplete="off" spellcheck="false" value="${s.link}" aria-label="Link de assinatura de ${s.nome}" onfocus="this.select()"><button type="button" class="btn btn-peq" data-copiar="${s.link}" aria-label="Copiar link de ${s.nome}">Copiar</button></span>` : "-"}</td>` : ""}</tr>`)}</tbody></table>
-          ${enviar && n === linhas.length ? h`<div class="cartao-corpo ajuda">Os links aparecem só agora. Os convites também foram enfileirados por e-mail.</div>` : ""}</section>`.s;
+          ${enviar && n === linhas.length ? h`<div class="cartao-corpo ajuda">Os links aparecem só agora. Os convites também saem por e-mail, em instantes.</div>` : ""}</section>`.s;
       };
       for (const [i, r] of linhas.entries()) {
         const s = { nome: r.nome, email: r.email.toLowerCase(), status: "rascunho" };
@@ -108,7 +108,7 @@ TT.V = TT.V || {};
             s.status = "pendente";
             s.link = out.links && out.links[0] && out.links[0].link;
           }
-        } catch (err) { s.erro = err.message; }
+        } catch (err) { s.erro = TT.erroAmigavel(err, { servidor: true }); }
         pintar(i + 1);
       }
       TT.msg(`Lote concluído: ${saida.filter((s) => !s.erro).length} de ${linhas.length} documentos gerados.`, saida.some((s) => s.erro) ? "error" : "success");

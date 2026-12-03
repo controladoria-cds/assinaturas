@@ -185,9 +185,9 @@ TT.V = TT.V || {};
         const c = lista.find((x) => x.id === a.dataset.apagar);
         const ok = await TT.dialogo({
           titulo: `Apagar a conta de ${c.email}?`, confirmar: "Apagar conta", cancelar: "Cancelar", perigo: true,
-          texto: "Isto tira o acesso da pessoa ao Termos e não dá para desfazer.",
-          lista: ["Se ela só usa o Termos e não tem histórico, o login é apagado de vez.",
-            "Se também usa o Controle de Saída ou tem documentos e auditoria no Termos, o login continua e só o acesso ao Termos é removido.",
+          texto: "Isto tira o acesso da pessoa ao app e não dá para desfazer.",
+          lista: ["Se ela só usa este app e não tem histórico, o login é apagado de vez.",
+            "Se também usa o Controle de Saída ou tem documentos e auditoria neste app, o login continua e só o acesso ao app é removido.",
             "Documentos e auditoria já registrados são preservados. Para apenas bloquear o acesso, mude o papel para “Sem acesso”."],
         });
         if (!ok) return a.focus();
@@ -198,7 +198,7 @@ TT.V = TT.V || {};
           lista = o && o.modo === "acesso_removido" ? lista.map((u) => (u.id === c.id ? { ...u, staff: false, admin: false } : u)) : lista.filter((u) => u.id !== c.id);
           tabela("#u-busca");
           api().usuarios.listar().then((l) => { lista = l; tabela("#u-busca"); }).catch(() => {});
-          if (o && o.modo === "acesso_removido") TT.msg(`Acesso de ${c.email} ao Termos removido. O login continua, porque a pessoa também usa o Controle de Saída ou tem histórico no Termos.`, "info");
+          if (o && o.modo === "acesso_removido") TT.msg(`Acesso de ${c.email} ao app removido. O login continua, porque a pessoa também usa o Controle de Saída ou tem histórico neste app.`, "info");
           else TT.msg(`Conta de ${c.email} apagada.`);
         } catch (err) {
           console.error(err);
@@ -229,7 +229,7 @@ TT.V = TT.V || {};
         </ol></div></section>
       <section class="cartao cartao-largo" aria-labelledby="t-chave"><div class="cartao-cab c-cinza">${icone("i-alvo")}<h2 id="t-chave">Chave de ativação</h2></div><div class="cartao-corpo">
         <p>A chave liga a extensão à sua conta. Com a extensão instalada, ela vai sozinha para lá: não há nada para copiar. Gerar outra invalida a anterior.</p>
-        <div class="acoes"><button class="btn btn-acao" id="a-gerar">Gerar chave e ativar</button></div>
+        <div class="acoes"><button class="btn" id="a-gerar">Gerar chave e ativar</button></div>
         <div id="a-chave" tabindex="-1"></div></div></section>
       <section class="cartao cartao-largo" aria-labelledby="t-como"><div class="cartao-cab c-cinza">${icone("i-ajuda")}<h2 id="t-como">Como funciona</h2></div><div class="cartao-corpo">
         <ul class="lista-passos">

@@ -8,7 +8,7 @@ TT.V = TT.V || {};
   const mostrar = (el, html) => { el.innerHTML = html.s; };
   const NSIG = 6;
 
-  TT.titulo = (t) => { document.title = t + " · Termos de Treinamento"; const b = document.getElementById("barra-titulo"); if (b) b.textContent = t; };
+  TT.titulo = (t) => { document.title = t + " · Assinaturas"; const b = document.getElementById("barra-titulo"); if (b) b.textContent = t; };
   const cartao = (id, cor, ic, titulo, corpo) => h`<section class="cartao" aria-labelledby="${id}"><div class="cartao-cab ${cor}">${icone(ic)}<h2 id="${id}">${titulo}</h2></div><div class="cartao-corpo">${corpo}</div></section>`;
 
   // ---------- lista ----------
@@ -37,9 +37,9 @@ TT.V = TT.V || {};
     mostrar(el, h`<div class="cabeca"><h1>Documentos</h1><span class="acoes"><a class="btn" href="#/lote">Gerar documentos</a><a class="btn btn-acao" href="#/novo">Novo documento</a></span></div>
       <nav class="abas" aria-label="Filtrar por estado">${ABAS.map((a) => h`<a href="${href({ e: a[0] })}" ${a[0] === aba ? h`aria-current="page"` : ""}>${a[1]} <span class="abas-n">${nAba(a)}</span></a>`)}</nav>
       <form class="busca" role="search" id="busca">
-        <div class="busca-campo"><label class="so-leitor" for="q">Pesquisar</label>${icone("i-busca")}<input id="q" name="q" autocomplete="off" spellcheck="false" value="${q.get("q") || ""}" placeholder="Pesquisar por título ou tag…"></div>
+        <div class="busca-campo"><label class="so-leitor" for="q">Buscar</label>${icone("i-busca")}<input id="q" name="q" autocomplete="off" spellcheck="false" value="${q.get("q") || ""}" placeholder="Pesquisar por título ou tag…"></div>
         ${tag ? h`<span class="tag">${tag} <a href="${href({ tag: "" })}">limpar</a></span>` : ""}
-        <button class="btn">Buscar</button></form>
+        <button type="submit" class="btn btn-acao">Buscar</button></form>
       ${vis.length ? h`<ul class="docs">${linhas}</ul>` : busca || tag ? h`<div class="vazio">Nenhum documento neste filtro. <a href="${href({ q: "", tag: "" })}">Limpar filtros</a></div>`
         : docs.length ? h`<div class="vazio">Nenhum documento nesta aba.</div>`
         : h`<div class="vazio">Nenhum documento ainda. <a class="btn btn-acao" href="#/novo">Novo documento</a></div>`}`);
@@ -165,16 +165,16 @@ TT.V = TT.V || {};
         ${d.status === "rascunho" ? h`<a class="btn" href="#/posicionar/${d.id}">Posicionar assinaturas</a><button class="btn btn-acao" id="enviar">Enviar para assinatura</button>` : ""}
         ${d.status === "pendente" ? h`<button class="btn" id="lembrar">Enviar lembretes</button>` : ""}
         ${d.status === "concluido" && !d.pdf_final_path ? h`<button class="btn btn-acao" id="refinalizar">Gerar PDF final</button>` : ""}
-        ${["rascunho", "pendente"].includes(d.status) ? h`<button class="btn" id="editar">Editar assinantes</button><button class="btn" id="cancelar">Cancelar documento</button>` : ""}
+        ${["rascunho", "pendente"].includes(d.status) ? h`<button class="btn" id="editar">Editar assinantes</button><button class="btn btn-perigo" id="cancelar">Cancelar documento</button>` : ""}
       </div>
       ${links ? h`<section class="cartao cartao-largo" aria-labelledby="t-links"><div class="cartao-cab c-rosa">${icone("i-alvo")}<h2 id="t-links">Links de assinatura</h2></div>
-        <div class="cartao-corpo"><p>Estes links aparecem só agora (o sistema guarda apenas o hash). Os convites também foram enfileirados por e-mail.</p>
+        <div class="cartao-corpo"><p>Estes links aparecem só agora (o sistema guarda apenas o hash). Os convites também saem por e-mail, em instantes.</p>
         <ul class="links">${links.map((l) => h`<li><strong>${l.nome || nome(l.signatario_id)}</strong>${copiavel(l.link || TT.u.linkAssinar(l.token), l.nome || nome(l.signatario_id))}</li>`)}</ul></div></section>` : ""}
       <div id="editor-sig" hidden></div>
       <section class="cartao cartao-largo" aria-labelledby="t-sig"><div class="cartao-cab c-azul">${icone("i-pessoa")}<h2 id="t-sig">Signatários</h2></div>
         <table><thead><tr><th scope="col">#</th><th scope="col">Signatário</th><th scope="col" class="col-sec">CPF</th><th scope="col" class="col-sec">Posição</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead><tbody>
         ${sigs.map((s) => h`<tr><td>${s.ordem}</td><td>${s.nome}<br><span class="ajuda">${s.email}</span></td><td class="col-sec">${s.cpf || "-"}</td>
-          <td class="col-sec">${s.pagina ? "Pág. " + s.pagina : "Padrão"}</td><td>${st(SIG, s.estado)}${s.estado === "assinado" && ipIgual.has(s.id) ? h`<br><span class="aviso-ip">Assinado do mesmo IP de quem criou o documento. Confira com o signatário.</span>` : ""}</td><td>${d.status === "pendente" && s.estado === "liberado" ? h`<button class="btn btn-peq" data-reenviar="${s.id}" aria-label="Reenviar o convite para ${s.nome}">Reenviar</button>` : ""}</td></tr>`)}</tbody></table></section>
+          <td class="col-sec">${s.pagina ? "Pág. " + s.pagina : "Padrão"}</td><td>${st(SIG, s.estado)}${s.estado === "assinado" && ipIgual.has(s.id) ? h`<br><span class="aviso-ip">Assinado do mesmo IP de quem criou o documento. Confira com o signatário.</span>` : ""}</td><td>${d.status === "pendente" && s.estado === "liberado" ? h`<button class="link-btn" data-reenviar="${s.id}" aria-label="Reenviar o convite para ${s.nome}">Reenviar</button>` : ""}</td></tr>`)}</tbody></table></section>
       <section class="cartao cartao-largo" aria-labelledby="t-ver"><div class="cartao-cab">${icone("i-validar")}<h2 id="t-ver">Verificação</h2></div>
         <div class="cartao-corpo"><div class="grade" style="grid-template-columns:1fr 1fr"><div><span class="rotulo">Código</span><span class="valor">${d.codigo_verificacao || "-"}</span></div>
         <div><span class="rotulo">Página pública</span><span class="valor"><a href="#/verificar/${d.codigo_verificacao}">Abrir</a></span></div></div>
@@ -189,13 +189,13 @@ TT.V = TT.V || {};
     liga("#pdf-final", () => abrir(d.pdf_final_path, d.titulo + " (assinado).pdf"));
     liga("#enviar", async () => {
       if (!sigs.length) return TT.msg("Inclua ao menos um signatário.", "error");
-      if (!(await TT.dialogo({ titulo: "Enviar para assinatura?", texto: "Depois do envio as posições não mudam mais.", confirmar: "Enviar" }))) return;
+      if (!(await TT.dialogo({ titulo: "Enviar para assinatura?", texto: "Depois do envio as posições não mudam mais.", confirmar: "Enviar para assinatura" }))) return;
       const r = await api().fn("enviar", { acao: "enviar", documento_id: d.id });
       TT.msg("Enviado. Copie os links abaixo se precisar mandar por outro canal.");
       TT.V.detalhe(p, q, el, r.links || []);
     });
     liga("#refinalizar", async () => { await api().fn("enviar", { acao: "refinalizar", documento_id: d.id }); TT.msg("PDF final gerado."); TT.V.detalhe(p, q, el); });
-    liga("#lembrar", async () => { await api().fn("enviar", { acao: "lembrar", documento_id: d.id }); TT.msg("Lembretes enfileirados."); });
+    liga("#lembrar", async () => { await api().fn("enviar", { acao: "lembrar", documento_id: d.id }); TT.msg("Lembretes enviados. Chegam em instantes."); });
     document.querySelectorAll("[data-reenviar]").forEach((b) => b.addEventListener("click", TT.acao(b, async () => {
       await api().fn("enviar", { acao: "reenviar", documento_id: d.id, signatario_id: b.dataset.reenviar });
       TT.msg("Convite reenviado. Chega em instantes pelo Outlook.");
@@ -252,7 +252,7 @@ TT.V = TT.V || {};
   TT.V.posicionar = async (p, q, el) => {
     mostrar(el, h`<p class="ajuda" role="status" aria-live="polite">Carregando…</p>`);
     const { doc: d, sigs } = await api().docs.obter(p[0]);
-    TT.titulo("Posicionar: " + d.titulo);
+    TT.titulo("Posicionar assinaturas");
     if (d.status !== "rascunho") {
       mostrar(el, h`<div class="cabeca"><h1>Posicionar assinaturas</h1></div><div class="vazio">Só é possível mudar posições antes do envio. <a href="#/documento/${d.id}">Voltar ao documento</a>.</div>`);
       return;
@@ -332,9 +332,9 @@ TT.V = TT.V || {};
     const todos = ev ? await api().auditoria.listar("") : null;
     const logs = await api().auditoria.listar(ev);
     const eventos = [...new Set((todos || logs).map((l) => l.evento))].sort();
-    mostrar(el, h`<div class="cabeca"><div><h1>Log de auditoria</h1><p class="sub">Somente leitura. Últimos 300 registros.</p></div></div>
-      <nav class="filtros" aria-label="Filtrar por evento"><a href="#/auditoria" ${ev ? "" : h`aria-current="true"`}>Todos</a>
-      ${eventos.map((e) => h`<a href="#/auditoria?evento=${encodeURIComponent(e)}" title="${e}" ${ev === e ? h`aria-current="true"` : ""}>${rotuloEvento(e)}</a>`)}</nav>
+    mostrar(el, h`<div class="cabeca"><div><h1>Auditoria</h1><p class="sub">Somente leitura. Últimos 300 registros.</p></div></div>
+      <nav class="filtros" aria-label="Filtrar por evento"><a href="#/auditoria" ${ev ? "" : h`aria-current="page"`}>Todos</a>
+      ${eventos.map((e) => h`<a href="#/auditoria?evento=${encodeURIComponent(e)}" title="${e}" ${ev === e ? h`aria-current="page"` : ""}>${rotuloEvento(e)}</a>`)}</nav>
       <table><thead><tr><th scope="col">Quando</th><th scope="col">Ator</th><th scope="col">Evento</th><th scope="col">Documento</th><th scope="col">IP</th></tr></thead><tbody>
       ${logs.length ? logs.map((l) => h`<tr><td>${dh(l.criado_em)}</td><td>${l.ator}</td><td title="${l.evento}">${rotuloEvento(l.evento)}</td>
         <td>${l.documento_id ? h`<a href="#/documento/${l.documento_id}">${(l.documentos && l.documentos.titulo) || "Abrir"}</a>` : "-"}</td><td>${l.ip || "-"}</td></tr>`) : h`<tr><td colspan="5" class="vazio">Sem registros.</td></tr>`}</tbody></table>`);
