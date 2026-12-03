@@ -47,7 +47,7 @@ window.TT = window.TT || {};
     trocarSenha: async (senha) => { ok(await exige().auth.updateUser({ password: senha, data: { trocar_senha: false } })); },
     // Gestão de logins (só admin) pela Edge Function termos_usuarios.
     usuarios: {
-      listar: async () => ((await TT.api.fn("termos_usuarios", { acao: "listar" })).usuarios) || [],
+      listar: async () => ((await TT.api.fn("termos_usuarios", { acao: "listar" })).usuarios || []).filter((u) => u.staff || u.admin), // so quem tem acesso ao app; os demais logins sao do controle-saida (re-adicionar: "Novo usuario" com o e-mail)
       criar: (d) => TT.api.fn("termos_usuarios", { acao: "criar", ...d }),
       redefinirSenha: (id) => TT.api.fn("termos_usuarios", { acao: "redefinir_senha", id }),
       excluir: (id) => TT.api.fn("termos_usuarios", { acao: "excluir", id }),
