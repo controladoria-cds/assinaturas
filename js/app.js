@@ -19,12 +19,14 @@ window.TT = window.TT || {};
     $("#usuario-nome").textContent = nome;
     $("#avatar").textContent = nome.slice(0, 2).toUpperCase();
     $("#menu-usuarios").hidden = !(sessao && sessao.admin);
+    const so = !!(sessao && sessao.consulta); // Consulta: sem criar, lote, modelos nem agente
+    ["#menu-novo", "#menu-lote", "#menu-modelos", "#menu-agente"].forEach((s) => { const e = $(s); if (e) e.hidden = so; });
   };
 
-  // Depois do login: senha provisória -> trocar; staff -> rota pedida; sem staff -> tela de entrar (aguardando).
+  // Depois do login: senha provisória -> trocar; com acesso -> rota pedida; sem acesso -> tela de entrar (aguardando).
   TT.aposLogin = async () => {
     await TT.iniciar();
-    if (sessao && sessao.staff) { if (sessao.trocar) location.hash = "#/senha"; else TT.voltar(); } else TT.rota();
+    if (sessao && sessao.acesso) { if (sessao.trocar) location.hash = "#/senha"; else TT.voltar(); } else TT.rota();
   };
 
   // Formulários com dados digitados registram TT.sujo = () => boolean; sair da rota ou da página pede confirmação.
@@ -46,9 +48,10 @@ window.TT = window.TT || {};
     let nome = achada ? achada[1] : null;
     if (nome && !publica && !sessao) { TT.guardarVolta(bruto); location.hash = "#/entrar"; return; }
     if (sessao && nome && nome !== "senha" && sessao.trocar && !publica) { TT.guardarVolta(bruto); location.hash = "#/senha"; return; } // senha provisória
-    if (nome && !publica && nome !== "senha" && !sessao.staff) { location.hash = "#/entrar"; return; } // entrar mostra "aguardando liberação"
+    if (nome && !publica && nome !== "senha" && !sessao.acesso) { location.hash = "#/entrar"; return; } // entrar mostra "aguardando liberação"
+    if (sessao && sessao.consulta && ["novo", "posicionar", "lote", "modelos", "agente"].includes(nome)) { location.hash = "#/"; return; }
     if (nome === "usuarios" && !sessao.admin) { location.hash = "#/"; return; }
-    if (nome === "entrar" && sessao && sessao.staff) { sessao.trocar ? (location.hash = "#/senha") : TT.voltar(); return; }
+    if (nome === "entrar" && sessao && sessao.acesso) { sessao.trocar ? (location.hash = "#/senha") : TT.voltar(); return; }
     $("#shell").hidden = publica;
     $("#pub").hidden = !publica;
     document.body.classList.toggle("publico", publica);

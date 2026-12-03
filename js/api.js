@@ -23,7 +23,8 @@ window.TT = window.TT || {};
     if (r.error) console.error("perfis_termos:", r.error);
     const p = r.data || {};
     return (usuario = {
-      id: u.id, email: u.email, nome: p.nome || u.email, staff: !!p.staff, admin: !!p.admin,
+      id: u.id, email: u.email, nome: p.nome || u.email, staff: !!p.staff, admin: !!p.admin, consulta: !!p.consulta && !p.staff, // consulta: so le; entra = staff ou consulta
+      acesso: !!p.staff || !!p.consulta,
       trocar: !!(u.user_metadata && u.user_metadata.trocar_senha), // senha provisória: troca obrigatória
       erroPerfil: r.error ? r.error.message || String(r.error) : "", semPerfil: !r.error && !r.data,
     });
@@ -47,7 +48,7 @@ window.TT = window.TT || {};
     trocarSenha: async (senha) => { ok(await exige().auth.updateUser({ password: senha, data: { trocar_senha: false } })); },
     // Gestão de logins (só admin) pela Edge Function termos_usuarios.
     usuarios: {
-      listar: async () => ((await TT.api.fn("termos_usuarios", { acao: "listar" })).usuarios || []).filter((u) => u.staff || u.admin), // so quem tem acesso ao app; os demais logins sao do controle-saida (re-adicionar: "Novo usuario" com o e-mail)
+      listar: async () => ((await TT.api.fn("termos_usuarios", { acao: "listar" })).usuarios || []).filter((u) => u.staff || u.admin || u.consulta), // so quem tem acesso ao app; os demais logins sao do controle-saida (re-adicionar: "Novo usuario" com o e-mail)
       criar: (d) => TT.api.fn("termos_usuarios", { acao: "criar", ...d }),
       redefinirSenha: (id) => TT.api.fn("termos_usuarios", { acao: "redefinir_senha", id }),
       excluir: (id) => TT.api.fn("termos_usuarios", { acao: "excluir", id }),

@@ -24,10 +24,10 @@ Erro: HTTP 4xx/5xx com `{erro, mensagem, ...extra}`. Sucesso: `{ok:true, ...}`.
 
 ## `termos_usuarios` (admin: `perfis_termos.admin` e `staff`) `{acao, ...}`
 Login e e-mail+senha em `auth.users` (compartilhado com o controle-saida-mi; sem signUp, cadastros desligados). Auth `Bearer` do admin.
-- `listar` -> `{usuarios:[{id,email,nome,staff,admin,ultimo_acesso,eu}]}` (todos os logins do projeto; quem so usa o controle aparece com `staff:false`).
-- `criar {email, nome, staff, admin}` -> `{id, existente, senha_temporaria}`. E-mail novo: cria login com senha temporaria (mostrada UMA vez) e `user_metadata.trocar_senha=true` (o front deve forcar a troca, como o controle). E-mail ja existente: so cria/atualiza o perfil; `existente:true`, `senha_temporaria:null`, senha intocada. `admin` implica `staff`.
+- `listar` -> `{usuarios:[{id,email,nome,staff,admin,consulta,ultimo_acesso,eu}]}` (todos os logins do projeto; quem so usa o controle aparece com `staff:false`).
+- `criar {email, nome, staff, admin, consulta}` -> `{id, existente, senha_temporaria}`. E-mail novo: cria login com senha temporaria (mostrada UMA vez) e `user_metadata.trocar_senha=true` (o front deve forcar a troca, como o controle). E-mail ja existente: so cria/atualiza o perfil; `existente:true`, `senha_temporaria:null`, senha intocada. `admin` implica `staff`.
 - `redefinir_senha {id}` -> `{senha_temporaria}` (nova, uma vez, `trocar_senha=true`). Atencao: a senha e a mesma do controle-saida-mi.
-- `alterar {id, staff, admin, nome?}` -> `{ok}`. Erros `400 proprio_admin` (nao tira o proprio admin) e `400 ultimo_admin`; `404 usuario_nao_encontrado`.
+- `alterar {id, staff, admin, consulta, nome?, senha?}` -> `{ok}`. Erros `400 proprio_admin` (nao tira o proprio admin) e `400 ultimo_admin`; `404 usuario_nao_encontrado`.
 - `excluir {id}` -> `{ok, modo:'apagado'|'acesso_removido', motivo:null|'usa_controle'|'tem_historico'}`. So apaga o login (`auth.users`) se ele NAO esta em `public.perfis` (controle) e nao tem documentos, lotes, fila de e-mail nem auditoria como ator; senao so zera `staff/admin` no Termos. Erros `400 proprio_admin|ultimo_admin`, `404 usuario_nao_encontrado`.
 - Auditoria (`auditoria`, sem senha): `usuario_criado`, `usuario_alterado`, `usuario_excluido` (com `modo`). Outros erros: `401 nao_autenticado`, `403 sem_permissao`, `400 email_invalido|nome_invalido|id_obrigatorio|auth`.
 
@@ -49,3 +49,8 @@ Agente: `powershell -ExecutionPolicy Bypass -File agente\enviar_outlook.ps1 -Url
 ## Riscos
 - OTP e convites dependem do agente do dono estar ligado.
 - O dono do documento (via agente) enxerga o corpo dos e-mails, inclusive o OTP: mitigado por alerta (`ip_coincide_dono`), nao impedido.
+
+## Perfis (migracao 0006)
+- Admin = `admin+staff`; Suprimentos = `staff` (cria/envia, gerencia modelos, VE TODOS os documentos, escreve so nos proprios); Consulta = `consulta` sem `staff` (so le tudo); Sem acesso = nada. `consulta` e `staff` sao exclusivos (`flags()` zera `consulta` se `staff`).
+- Consulta: `enviar` e `fila` respondem 403/401 (exigem `staff`); `termos_usuarios` exige admin. Escrita direta barrada por RLS (`eh_staff()`).
+- `redefinir_senha` e `alterar{senha}`: `403 usuario_do_controle` se o id existe em `public.perfis` (login do controle-saida; so leitura).

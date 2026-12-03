@@ -39,10 +39,11 @@ TT.mock = {
     const contas = [
       { id: "u1", email: "demo@exemplo.com.br", nome: "Usuário Demo", staff: true, admin: true },
       { id: "u2", email: "ana@exemplo.com.br", nome: "Ana RH", staff: true, admin: false },
+      { id: "u4", email: "consulta@exemplo.com.br", nome: "Carla Consulta", staff: false, admin: false, consulta: true },
       { id: "u3", email: "novo@exemplo.com.br", nome: "Pessoa Nova", staff: false, admin: false },
     ];
     let u = null;
-    try { if (sessionStorage.getItem("tt_mock_user")) u = { id: "u1", nome: "Usuário Demo", email: "demo@exemplo.com.br", staff: true, admin: true, trocar: /[?&]trocar=1/.test(location.search) }; } catch (_) { /* sem storage */ }
+    try { if (sessionStorage.getItem("tt_mock_user") === "2") u = { id: "u4", nome: "Carla Consulta", email: "consulta@exemplo.com.br", staff: false, admin: false, consulta: true, acesso: true }; else if (sessionStorage.getItem("tt_mock_user")) u = { id: "u1", nome: "Usuário Demo", email: "demo@exemplo.com.br", staff: true, admin: true, acesso: true, trocar: /[?&]trocar=1/.test(location.search) }; } catch (_) { /* sem storage */ }
     const sigPorToken = (t) => tokens[t] || null;
     const resumo = (d) => ({ id: d.id, titulo: d.titulo, status: d.status, prazo: d.prazo, tags: d.tags, criado_em: d.criado_em, ordem: d.ordem, signatarios: d.signatarios.map((s) => ({ id: s.id, estado: s.estado })) });
 
@@ -52,11 +53,11 @@ TT.mock = {
       usuario: () => u,
       entrar: async (email, senha) => {
         if (!senha || /errad/.test(email)) throw TT.Local("E-mail ou senha incorretos.");
-        u = { id: "u1", nome: "Usuário Demo", email, staff: true, admin: true, trocar: /[?&]trocar=1/.test(location.search) }; try { sessionStorage.setItem("tt_mock_user", "1"); } catch (_) { /* sem storage */ } },
+        u = /^consulta@/.test(email) ? { id: "u4", nome: "Carla Consulta", email, staff: false, admin: false, consulta: true, acesso: true } : { id: "u1", nome: "Usuário Demo", email, staff: true, admin: true, acesso: true, trocar: /[?&]trocar=1/.test(location.search) }; try { sessionStorage.setItem("tt_mock_user", /^consulta@/.test(email) ? "2" : "1"); } catch (_) { /* sem storage */ } },
       trocarSenha: async (s) => { if (u) u.trocar = false; try { sessionStorage.setItem("tt_mock_trocou", "1"); } catch (_) { /* sem storage */ } },
       usuarios: {
         listar: async () => atraso(contas.map((c) => ({ ...c }))),
-        async criar(d) { const c = { id: uid(), email: d.email, nome: d.nome, staff: !!d.staff, admin: !!d.admin }; contas.push(c); return atraso({ ok: true, usuario: c, senha_temporaria: "Tmp-" + uid().slice(0, 8) }); },
+        async criar(d) { const c = { id: uid(), email: d.email, nome: d.nome, staff: !!d.staff, admin: !!d.admin, consulta: !!d.consulta }; contas.push(c); return atraso({ ok: true, usuario: c, senha_temporaria: "Tmp-" + uid().slice(0, 8) }); },
         async excluir(id) {
           if (id === "u1") throw Object.assign(new Error("proprio_admin"), { codigo: "proprio_admin" });
           if (id === "u2") return atraso({ ok: true, modo: "acesso_removido", motivo: "usado_em_outro_sistema" });
@@ -64,7 +65,7 @@ TT.mock = {
           return atraso({ ok: true, modo: "apagado" });
         },
         redefinirSenha: async () => atraso({ ok: true, senha_temporaria: "Tmp-" + uid().slice(0, 8) }),
-        async alterar(d) { Object.assign(contas.find((c) => c.id === d.id), { staff: !!d.staff, admin: !!d.admin }, d.nome ? { nome: d.nome } : {}); return atraso({ ok: true }); },
+        async alterar(d) { Object.assign(contas.find((c) => c.id === d.id), { staff: !!d.staff, admin: !!d.admin, consulta: !!d.consulta }, d.nome ? { nome: d.nome } : {}); return atraso({ ok: true }); },
       },
       sair: async () => { u = null; try { sessionStorage.removeItem("tt_mock_user"); } catch (_) { /* sem storage */ } },
 

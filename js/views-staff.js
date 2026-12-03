@@ -34,7 +34,7 @@ TT.V = TT.V || {};
         <div>${st(DOC, d.status)}</div>
         <div class="prog"><span>${ok}/${tot} assinados</span><i><b style="width:${tot ? Math.round((ok / tot) * 100) : 0}%"></b></i></div></li>`;
     });
-    mostrar(el, h`<div class="cabeca"><h1>Documentos</h1><span class="acoes"><a class="btn" href="#/lote">Gerar documentos</a><a class="btn btn-acao" href="#/novo">Novo documento</a></span></div>
+    mostrar(el, h`<div class="cabeca"><h1>Documentos</h1>${soLe() ? "" : h`<span class="acoes"><a class="btn" href="#/lote">Gerar documentos</a><a class="btn btn-acao" href="#/novo">Novo documento</a></span>`}</div>
       <nav class="abas" aria-label="Filtrar por estado">${ABAS.map((a) => h`<a href="${href({ e: a[0] })}" ${a[0] === aba ? h`aria-current="page"` : ""}>${a[1]} <span class="abas-n">${nAba(a)}</span></a>`)}</nav>
       <form class="busca" role="search" id="busca">
         <div class="busca-campo"><label class="so-leitor" for="q">Buscar</label>${icone("i-busca")}<input id="q" name="q" autocomplete="off" spellcheck="false" value="${q.get("q") || ""}" placeholder="Pesquisar por título ou tag…"></div>
@@ -42,7 +42,7 @@ TT.V = TT.V || {};
         <button type="submit" class="btn btn-acao">Buscar</button></form>
       ${vis.length ? h`<ul class="docs">${linhas}</ul>` : busca || tag ? h`<div class="vazio">Nenhum documento neste filtro. <a href="${href({ q: "", tag: "" })}">Limpar filtros</a></div>`
         : docs.length ? h`<div class="vazio">Nenhum documento nesta aba.</div>`
-        : h`<div class="vazio">Nenhum documento ainda. <a class="btn btn-acao" href="#/novo">Novo documento</a></div>`}`);
+        : h`<div class="vazio">Nenhum documento ainda. ${soLe() ? "" : h`<a class="btn btn-acao" href="#/novo">Novo documento</a>`}</div>`}`);
     $("#busca").addEventListener("submit", (e) => { e.preventDefault(); location.hash = href({ q: $("#q").value.trim() }); });
     // Aviso de fila parada: sem isso, "o link nao chegou" so aparece quando o signatario reclama.
     api().agente.filaStatus().then(({ paradas, erros }) => {
@@ -153,6 +153,7 @@ TT.V = TT.V || {};
 
   // ---------- detalhe ----------
   const copiavel = (txt, quem) => h`<span class="link-copiar"><input readonly name="link" autocomplete="off" spellcheck="false" value="${txt}" aria-label="Link de assinatura de ${quem}" onfocus="this.select()"><button type="button" class="btn btn-peq" data-copiar="${txt}" aria-label="Copiar link de ${quem}">Copiar</button></span>`;
+  const soLe = () => !!(api().usuario() || {}).consulta;
   TT.V.detalhe = async (p, q, el, links) => {
     const id = p[0];
     mostrar(el, h`<p class="ajuda" role="status" aria-live="polite">Carregando…</p>`);
@@ -160,6 +161,7 @@ TT.V = TT.V || {};
     TT.titulo(d.titulo);
     const nome = (sid) => (sigs.find((s) => s.id === sid) || {}).nome || "";
     const aba = ABAS.find((a) => a[2].includes(d.status))[0];
+    const eu = api().usuario() || {}, pode = !eu.consulta && (eu.admin || !d.dono || d.dono === eu.id); // Consulta e documentos de outros donos: so leitura
     const motivo = (eventos.find((e) => e.evento === "recusado") || { detalhe: {} }).detalhe.motivo;
     mostrar(el, h`<div class="cabeca"><h1>${d.titulo}</h1>${st(DOC, d.status)}</div>
       <p class="ajuda doc-resumo">${d.prazo ? "Prazo: " + dd(d.prazo) + ". " : ""}${d.ordem === "sequencial" ? "Assinatura em ordem." : "Assinatura em paralelo."}
@@ -168,10 +170,10 @@ TT.V = TT.V || {};
       <div class="acoes" style="margin-bottom:16px">
         <button class="btn" id="ver-pdf">Ver PDF original</button>
         ${d.pdf_final_path ? h`<button class="btn" id="pdf-final">Baixar PDF assinado</button>` : ""}
-        ${d.status === "rascunho" ? h`<a class="btn" href="#/posicionar/${d.id}">Posicionar assinaturas</a><button class="btn btn-acao" id="enviar">Enviar para assinatura</button>` : ""}
-        ${d.status === "pendente" ? h`<button class="btn" id="lembrar">Enviar lembretes</button>` : ""}
-        ${d.status === "concluido" && !d.pdf_final_path ? h`<button class="btn btn-acao" id="refinalizar">Gerar PDF final</button>` : ""}
-        ${["rascunho", "pendente"].includes(d.status) ? h`<button class="btn" id="editar">Editar assinantes</button><button class="btn btn-perigo" id="cancelar">Cancelar documento</button>` : ""}
+        ${pode && d.status === "rascunho" ? h`<a class="btn" href="#/posicionar/${d.id}">Posicionar assinaturas</a><button class="btn btn-acao" id="enviar">Enviar para assinatura</button>` : ""}
+        ${pode && d.status === "pendente" ? h`<button class="btn" id="lembrar">Enviar lembretes</button>` : ""}
+        ${pode && d.status === "concluido" && !d.pdf_final_path ? h`<button class="btn btn-acao" id="refinalizar">Gerar PDF final</button>` : ""}
+        ${pode && ["rascunho", "pendente"].includes(d.status) ? h`<button class="btn" id="editar">Editar assinantes</button><button class="btn btn-perigo" id="cancelar">Cancelar documento</button>` : ""}
       </div>
       ${links ? h`<section class="cartao cartao-largo" aria-labelledby="t-links"><div class="cartao-cab c-rosa">${icone("i-alvo")}<h2 id="t-links">Links de assinatura</h2></div>
         <div class="cartao-corpo"><p>Estes links aparecem só agora (o sistema guarda apenas o hash). Os convites também saem por e-mail, em instantes.</p>
@@ -180,7 +182,7 @@ TT.V = TT.V || {};
       <section class="cartao cartao-largo" aria-labelledby="t-sig"><div class="cartao-cab c-azul">${icone("i-pessoa")}<h2 id="t-sig">Signatários</h2></div>
         <table><thead><tr><th scope="col">#</th><th scope="col">Signatário</th><th scope="col" class="col-sec">CPF</th><th scope="col" class="col-sec">Posição</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead><tbody>
         ${sigs.map((s) => h`<tr><td>${s.ordem}</td><td>${s.nome}<br><span class="ajuda">${s.email}</span></td><td class="col-sec">${s.cpf || "-"}</td>
-          <td class="col-sec">${s.pagina ? "Pág. " + s.pagina : "Padrão"}</td><td>${st(SIG, s.estado)}</td><td>${d.status === "pendente" && s.estado === "liberado" ? h`<button class="link-btn" data-reenviar="${s.id}" aria-label="Reenviar o convite para ${s.nome}">Reenviar</button>` : ""}</td></tr>`)}</tbody></table></section>
+          <td class="col-sec">${s.pagina ? "Pág. " + s.pagina : "Padrão"}</td><td>${st(SIG, s.estado)}</td><td>${pode && d.status === "pendente" && s.estado === "liberado" ? h`<button class="link-btn" data-reenviar="${s.id}" aria-label="Reenviar o convite para ${s.nome}">Reenviar</button>` : ""}</td></tr>`)}</tbody></table></section>
       <section class="cartao cartao-largo" aria-labelledby="t-ver"><div class="cartao-cab">${icone("i-validar")}<h2 id="t-ver">Verificação</h2></div>
         <div class="cartao-corpo"><div class="grade" style="grid-template-columns:1fr 1fr"><div><span class="rotulo">Código</span><span class="valor">${d.codigo_verificacao || "-"}</span></div>
         <div><span class="rotulo">Página pública</span><span class="valor"><a href="#/verificar/${d.codigo_verificacao}">Abrir</a></span></div></div>

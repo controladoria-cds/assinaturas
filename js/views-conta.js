@@ -12,7 +12,7 @@ TT.V = TT.V || {};
     TT.titulo("Entrar");
     const u = api().usuario(), sem = !api().configurado;
     if (sem) console.warn("Supabase não configurado: preencha js/config.js (ou config.local.js).");
-    if (u && !u.staff) { // logado sem acesso: explica, sem voltar ao login em loop
+    if (u && !u.acesso) { // logado sem acesso: explica, sem voltar ao login em loop
       pub(el, h`<div class="centro"><h1>Entrar</h1>
         ${u.erroPerfil ? h`<p role="alert"><span class="st st-expirado">${icone("i-st-expirado")}Não foi possível ler seu perfil.</span></p>
           <p>Saia e entre de novo. Se continuar, avise a equipe de Treinamento e informe este detalhe: <span class="mono" translate="no">${u.erroPerfil}</span></p>`
@@ -69,9 +69,9 @@ TT.V = TT.V || {};
 
   // ---------- usuários (admin) ----------
   // Mesma ideia da aba Usuários do controle-saida-mi: criar, buscar, mudar acesso, nova senha, apagar.
-  const PAPEIS = [["", "Sem acesso"], ["staff", "Staff (documentos)"], ["admin", "Administrador"]];
-  const papelDe = (c) => (c.admin ? "admin" : c.staff ? "staff" : "");
-  const flags = (papel) => ({ staff: papel !== "", admin: papel === "admin" });
+  const PAPEIS = [["", "Sem acesso"], ["suprimentos", "Suprimentos (cria, envia e vê todos)"], ["consulta", "Consulta (só vê todos)"], ["admin", "Administrador"]];
+  const papelDe = (c) => (c.admin ? "admin" : c.staff ? "suprimentos" : c.consulta ? "consulta" : "");
+  const flags = (papel) => ({ staff: papel === "suprimentos" || papel === "admin", admin: papel === "admin", consulta: papel === "consulta" });
 
   TT.V.usuarios = async (p, q, el) => {
     TT.titulo("Usuários");
@@ -195,7 +195,7 @@ TT.V = TT.V || {};
         try {
           const o = await api().usuarios.excluir(c.id);
           // Atualiza a lista na hora, sem uma 2a chamada ao servidor (era metade da espera); confere em segundo plano.
-          lista = o && o.modo === "acesso_removido" ? lista.map((u) => (u.id === c.id ? { ...u, staff: false, admin: false } : u)) : lista.filter((u) => u.id !== c.id);
+          lista = o && o.modo === "acesso_removido" ? lista.map((u) => (u.id === c.id ? { ...u, staff: false, admin: false, consulta: false } : u)) : lista.filter((u) => u.id !== c.id);
           tabela("#u-busca");
           api().usuarios.listar().then((l) => { lista = l; tabela("#u-busca"); }).catch(() => {});
           if (o && o.modo === "acesso_removido") TT.msg(`Acesso de ${c.email} ao app removido. O login continua, porque a pessoa também usa o Controle de Saída ou tem histórico neste app.`, "info");

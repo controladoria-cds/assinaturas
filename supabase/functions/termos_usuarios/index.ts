@@ -19,8 +19,14 @@ servir(async (req, c, db) => {
   const audit = async (evento: string, detalhe: Record<string, unknown>) =>
     ler(await db.rpc("registrar_auditoria", { p_doc: null, p_ator: user.email ?? user.id, p_evento: evento, p_detalhe: detalhe, p_ip: ip }));
   const acessos = async () => ler(await db.from("perfis_termos").select("id, staff, admin")) as { id: string; staff: boolean; admin: boolean }[];
-  // admin implica staff
-  const flags = () => { const admin = c.admin === true; return { staff: admin || c.staff === true, admin }; };
+  // admin implica staff; consulta e exclusivo de staff (Admin=admin+staff, Suprimentos=staff, Consulta=consulta, Sem acesso=nada)
+  const flags = () => { const admin = c.admin === true, staff = admin || c.staff === true; return { staff, admin, consulta: !staff && c.consulta === true }; };
+  // login compartilhado: nunca troca a senha de quem existe em public.perfis (controle-saida); erro de leitura aborta
+  const barrarControle = async (id: string) => {
+    const ctl = await db.schema("public").from("perfis").select("id").eq("id", id).maybeSingle();
+    if (ctl.error) throw new Erro(500, "db", `Nao foi possivel ler public.perfis: ${ctl.error.message}`);
+    if (ctl.data) throw new Erro(403, "usuario_do_controle", "Este usuario tambem usa o controle de saida: a senha so pode ser trocada la.");
+  };
   const listaAuth = async () => {
     const { data, error } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 }); // shortcut: 1000 logins; paginar se passar
     if (error) throw new Erro(500, "auth", error.message);
@@ -29,11 +35,11 @@ servir(async (req, c, db) => {
 
   switch (c.acao) {
     case "listar": {
-      const perfis = new Map(ler(await db.from("perfis_termos").select("id, nome, staff, admin")).map((p: any) => [p.id, p]));
+      const perfis = new Map(ler(await db.from("perfis_termos").select("id, nome, staff, admin, consulta")).map((p: any) => [p.id, p]));
       const usuarios = (await listaAuth()).map((u: any) => {
         const p: any = perfis.get(u.id);
         return {
-          id: u.id, email: u.email, nome: p?.nome || u.user_metadata?.nome || "", staff: !!p?.staff, admin: !!p?.admin,
+          id: u.id, email: u.email, nome: p?.nome || u.user_metadata?.nome || "", staff: !!p?.staff, admin: !!p?.admin, consulta: !!p?.consulta && !p?.staff,
           ultimo_acesso: u.last_sign_in_at ?? null, eu: u.id === user.id,
         };
       }).sort((a: any, b: any) => (a.nome || a.email || "").localeCompare(b.nome || b.email || "", "pt-BR"));
@@ -66,6 +72,7 @@ servir(async (req, c, db) => {
     case "redefinir_senha": {
       const id = texto(c.id);
       if (!id) throw new Erro(400, "id_obrigatorio", "Usuario nao informado.");
+      await barrarControle(id);
       const senha = senhaTemporaria();
       const { error } = await db.auth.admin.updateUserById(id, { password: senha, user_metadata: { trocar_senha: true } });
       if (error) throw new Erro(400, "auth", traduzir(error.message));
@@ -84,6 +91,7 @@ servir(async (req, c, db) => {
       if (nome.length > 80) throw new Erro(400, "nome_invalido", "Nome com ate 80 caracteres.");
       const senha = typeof c.senha === "string" ? c.senha : ""; // opcional: define a senha escolhida (o login e compartilhado com o controle-saida)
       if (senha && (senha.length < 8 || senha.length > 72)) throw new Erro(400, "senha_invalida", "A senha precisa ter de 8 a 72 caracteres.");
+      if (senha) await barrarControle(id);
       const { error } = await db.from("perfis_termos").upsert({ id, nome, ...f });
       if (error) throw new Erro(500, "db", error.message);
       if (senha) {
@@ -115,7 +123,7 @@ servir(async (req, c, db) => {
         const { error } = await db.auth.admin.deleteUser(id); // perfis_termos/agentes saem em cascata; nada imutavel referencia o usuario
         if (error) throw new Erro(400, "auth", error.message);
       } else {
-        ler(await db.from("perfis_termos").update({ staff: false, admin: false }).eq("id", id));
+        ler(await db.from("perfis_termos").update({ staff: false, admin: false, consulta: false }).eq("id", id));
       }
       await audit("usuario_excluido", { id, email, modo: r.modo, motivo: r.motivo ?? null });
       return { ok: true, modo: r.modo, motivo: r.motivo ?? null };

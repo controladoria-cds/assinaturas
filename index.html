@@ -41,17 +41,17 @@
 <nav class="menu" id="menu" aria-label="Principal">
   <a class="marca" href="#/" translate="no"><img class="marca-logo" src="img/seara.webp" width="44" height="30" alt="Seara" fetchpriority="high"><span>Assinaturas</span></a>
   <button type="button" class="menu-fechar" id="menu-fechar" aria-label="Fechar menu"><svg class="ic" aria-hidden="true"><use href="#i-fechar"/></svg></button>
-  <a class="menu-novo" href="#/novo" data-rota="novo"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg>Novo documento</a>
+  <a class="menu-novo" id="menu-novo" href="#/novo" data-rota="novo"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg>Novo documento</a>
   <ul>
     <li><a href="#/" data-rota="lista"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg>Documentos</a></li>
     <li><a href="#/validar" data-rota="validar"><svg class="ic" aria-hidden="true"><use href="#i-validar"/></svg>Validar documento</a></li>
-    <li><a href="#/lote" data-rota="lote"><svg class="ic" aria-hidden="true"><use href="#i-gerar"/></svg>Gerar documentos</a></li>
+    <li id="menu-lote"><a href="#/lote" data-rota="lote"><svg class="ic" aria-hidden="true"><use href="#i-gerar"/></svg>Gerar documentos</a></li>
   </ul>
   <p class="menu-grupo" id="menu-adm">Administração</p>
   <ul aria-labelledby="menu-adm">
-    <li><a href="#/modelos" data-rota="modelos"><svg class="ic" aria-hidden="true"><use href="#i-modelo"/></svg>Modelos de termo</a></li>
+    <li id="menu-modelos"><a href="#/modelos" data-rota="modelos"><svg class="ic" aria-hidden="true"><use href="#i-modelo"/></svg>Modelos de termo</a></li>
     <li><a href="#/auditoria" data-rota="auditoria"><svg class="ic" aria-hidden="true"><use href="#i-auditoria"/></svg>Auditoria</a></li>
-    <li><a href="#/agente" data-rota="agente"><svg class="ic" aria-hidden="true"><use href="#i-agente"/></svg>Agente de e-mail</a></li>
+    <li id="menu-agente"><a href="#/agente" data-rota="agente"><svg class="ic" aria-hidden="true"><use href="#i-agente"/></svg>Agente de e-mail</a></li>
     <li id="menu-usuarios" hidden><a href="#/usuarios" data-rota="usuarios"><svg class="ic" aria-hidden="true"><use href="#i-pessoa"/></svg>Usuários</a></li>
   </ul>
   <a class="menu-topo" href="#conteudo" data-foco aria-label="Ir ao conteúdo"><svg class="ic" aria-hidden="true"><use href="#i-topo"/></svg></a>

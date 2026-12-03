@@ -40,3 +40,7 @@ Regras puras em `_shared/regras.ts` (sem I/O): `podeEmitirOtp`, `validarOtp`, `p
 ## Front (rotas)
 `#/` lista com abas Pendentes/Concluídos/Recusados/Cancelados-Expirados (contador) + busca + tags · `#/novo` · `#/documento/:id` (detalhe + eventos) · `#/posicionar/:id` (reuso `static/posicionar.js`) · `#/lote` (modelo + planilha .csv/.xlsx→ CSV simples) · `#/modelos` · `#/auditoria` · `#/validar` · `#/verificar/:codigo` (público) · `#/assinar/:token` (público, sem menu lateral) · `#/entrar` · `#/senha` (trocar senha) · `#/usuarios` (só admin). Config em `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`; arquivo no Git só com placeholders, valores reais em `config.local.js` ignorado ou o próprio config se o usuário preferir — anon é pública).
 Visual: portar B4 como está (`static/app.css`, `templates/_icones.html`, `static/img`, `static/menu.js`, DESIGN.md, PRODUCT.md, `.impeccable/brief.md`). Usar skill impeccable; seguir DESIGN.md.
+
+## Perfis (0006)
+- Admin (tudo + usuarios); Suprimentos (staff: cria/envia, modelos, ve TODOS os documentos, escreve so nos proprios); Consulta (coluna `perfis_termos.consulta`, sem staff: so ve todos os documentos, detalhe e auditoria). Sem acesso = aguardando liberacao.
+- `termos.eh_consulta()`; leitura (docs/storage) para staff ou consulta; escrita so staff dono/admin. Detalhe em supabase/migrations/0006_perfis.sql e API.md.
