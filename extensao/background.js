@@ -47,7 +47,7 @@ async function checarVersao() {
 // Depois de recarregar, as abas do Outlook ja abertas perderam o agente: injeta de novo.
 async function reinjetar() {
   for (const t of await chrome.tabs.query({ url: PADROES })) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['content.js'] }).catch(() => {});
-  for (const t of await chrome.tabs.query({ url: 'https://controladoria-cds.github.io/termos-treinamento-spa/*' })) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['app.js'] }).catch(() => {});
+  for (const t of await chrome.tabs.query({ url: 'https://controladoria-cds.github.io/assinaturas/*' })) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['app.js'] }).catch(() => {});
 }
 const iniciar = () => { garantirAlarme(); chrome.alarms.get('versao').then((a) => { if (!a) chrome.alarms.create('versao', { delayInMinutes: 1, periodInMinutes: 60 }); }); };
 chrome.runtime.onInstalled.addListener(() => { iniciar(); reinjetar(); });

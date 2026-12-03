@@ -6,7 +6,7 @@ Base: `SUPABASE_URL/functions/v1/<fn>`, `POST` JSON, `Content-Type: application/
 Erro: HTTP 4xx/5xx com `{erro, mensagem, ...extra}`. Sucesso: `{ok:true, ...}`.
 
 ## Secrets da Edge (nunca no Git)
-`TOKEN_SECRET` (obrigatorio, string longa aleatoria), `SITE_URL` (obrigatorio, ex. `https://controladoria-cds.github.io/termos-treinamento-spa`). E-mail: sempre `fila_email`, enviado pelo agente Outlook local do dono do documento.
+`TOKEN_SECRET` (obrigatorio, string longa aleatoria), `SITE_URL` (obrigatorio, ex. `https://controladoria-cds.github.io/assinaturas`). E-mail: sempre `fila_email`, enviado pelo agente Outlook local do dono do documento.
 
 ## Staff: leitura/escrita direta (supabase-js + RLS)
 - Storage `termos` (privado): `<uid>/<documento_id>/original.pdf` (so PDF, 20 MB). `final.pdf` e escrito pelo servidor.

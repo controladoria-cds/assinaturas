@@ -4,7 +4,7 @@
     window.__ttAg.parar();
   }
   if (!/^\/mail\//.test(location.pathname) || /deeplink/.test(location.pathname)) { alert('Abra a caixa de entrada do Outlook web e clique no favorito la.'); return; }
-  const PONTE_URL = 'https://controladoria-cds.github.io/termos-treinamento-spa/ponte.html', PONTE_ORIGEM = 'https://controladoria-cds.github.io';
+  const PONTE_URL = 'https://controladoria-cds.github.io/assinaturas/ponte.html', PONTE_ORIGEM = 'https://controladoria-cds.github.io';
   const INTERVALO_MS = 5000;
   // O CSP do Outlook bloqueia o Supabase: um iframe invisivel com a ponte (origem do app) faz as chamadas da fila.
   let chave = localStorage.getItem('tt_chave') || '';

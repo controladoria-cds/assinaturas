@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Termos - Agente Outlook",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "description": "Envia sozinho os e-mails do app Assinaturas (convites, copias e documento assinado) pelo Outlook web.",
   "permissions": [
     "storage",
@@ -32,7 +32,7 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://controladoria-cds.github.io/termos-treinamento-spa/*"],
+      "matches": ["https://controladoria-cds.github.io/assinaturas/*"],
       "js": ["app.js"],
       "run_at": "document_start"
     }

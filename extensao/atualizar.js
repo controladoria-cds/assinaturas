@@ -1,6 +1,6 @@
 // Auto-atualizacao: baixa os arquivos publicados no GitHub Pages e grava na pasta da extensao (permissao dada uma vez pelo usuario).
 // shortcut: extensao "sem pacote" nao se atualiza sozinha no Chrome/Edge; este arquivo faz isso via File System Access. Quem publica no repo controla o codigo de todos.
-const BASE = 'https://controladoria-cds.github.io/termos-treinamento-spa/extensao/';
+const BASE = 'https://controladoria-cds.github.io/assinaturas/extensao/';
 const NOME_EXT = 'Termos - Agente Outlook';
 
 const PastaDB = {

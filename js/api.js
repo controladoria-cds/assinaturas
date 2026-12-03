@@ -140,7 +140,7 @@ window.TT = window.TT || {};
         const q = () => exige().from("fila_email").select("id", { count: "exact", head: true });
         const [p, e] = await Promise.all([
           q().is("enviado_em", null).is("erro", null).lt("criado_em", new Date(Date.now() - 10 * 60e3).toISOString()),
-          q().not("erro", "is", null).gte("criado_em", new Date(Date.now() - 24 * 3600e3).toISOString()),
+          q().not("erro", "is", null).is("enviado_em", null).gte("criado_em", new Date(Date.now() - 24 * 3600e3).toISOString()),
         ]);
         return { paradas: p.count || 0, erros: e.count || 0 };
       },
