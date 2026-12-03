@@ -209,7 +209,7 @@ TT.V = TT.V || {};
         ${editaveis.map((s) => h`<div class="grade" data-id="${s.id}" style="grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
           <div class="campo"><label>Nome ${s.ordem}<input name="nome" value="${s.nome}" autocomplete="off"></label></div>
           <div class="campo"><label>E-mail ${s.ordem}<input name="email" type="email" value="${s.email}" autocomplete="off" inputmode="email" spellcheck="false"></label></div>
-          <div class="campo"><label>CPF (opcional)<input name="cpf" value="${s.cpf || ""}" autocomplete="off" inputmode="numeric"></label></div></div>`)}
+          <div class="campo"><label>CPF (opcional)<input name="cpf" value="${TT.u.mascaraCpf(s.cpf)}" autocomplete="off" inputmode="numeric"></label></div></div>`)}
         ${d.status === "pendente" ? h`<p class="ajuda">Se você mudar o e-mail de quem já foi convidado, o convite é reenviado ao novo e-mail.</p>` : ""}
         <div class="acoes"><button type="button" class="btn btn-acao" id="salvar-sig">Salvar</button><button type="button" class="btn" id="fechar-sig">Fechar</button></div></div></section>`.s;
       const erros = (l) => { const u = $("#ed-msgs"); u.hidden = false; u.innerHTML = h`${l.map((m) => h`<li class="error">${m}</li>`)}`.s; };

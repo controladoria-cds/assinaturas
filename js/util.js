@@ -98,6 +98,9 @@ window.TT = window.TT || {};
   const linkAssinar = (token) => base() + "#/assinar/" + token;
   const linkVerificar = (cod) => base() + "#/verificar/" + cod;
 
-  TT.u = { esc, raw, h, icone, DOC, SIG, st, rotuloEvento, dh, dd, sha256, sha256Arq, sha256Txt, cpfValido, emailValido, lista, csv, BOX_W, BOX_H, paraPontos, paraFracao, baixar, linkAssinar, linkVerificar };
+  const mascaraCpf = (v) => { const n = String(v ?? "").replace(/\D/g, "").slice(0, 11); return n.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1-$2"); };
+  // Mascara automatica em todo campo name="cpf" (inclusive os criados depois). shortcut: cursor vai ao fim se editar no meio.
+  document.addEventListener("input", (e) => { if (e.target.name === "cpf") e.target.value = mascaraCpf(e.target.value); });
+  TT.u = { mascaraCpf, esc, raw, h, icone, DOC, SIG, st, rotuloEvento, dh, dd, sha256, sha256Arq, sha256Txt, cpfValido, emailValido, lista, csv, BOX_W, BOX_H, paraPontos, paraFracao, baixar, linkAssinar, linkVerificar };
 
 })(window.TT);
