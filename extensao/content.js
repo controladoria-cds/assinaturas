@@ -44,7 +44,7 @@
   // true = enviado e confirmado; false = cliquei em Enviar mas nao confirmei; lanca = falhou ANTES de clicar.
   const enviarUI = async (m) => {
     const para = String(m.para).split(/[;,]/).map((s) => s.trim()).filter(Boolean).join(';');
-    const url = location.origin + '/mail/deeplink/compose?to=' + encodeURIComponent(para) + '&subject=' + encodeURIComponent(m.assunto) + '&body=' + encodeURIComponent(html(m.corpo));
+    const url = location.origin + '/mail/deeplink/compose?to=' + encodeURIComponent(para) + '&subject=' + encodeURIComponent(m.assunto) + '&body=' + encodeURIComponent(m.corpo);   // o link de redacao so aceita texto puro; o HTML entra depois, direto no editor
     if (url.length > 7500) throw new Error('Mensagem longa demais para o link de redacao');
     const w = janela();
     w.location.replace('about:blank'); await esperar(500); w.location.replace(url);
@@ -52,6 +52,13 @@
     if (!d) throw new Error('JANELA');
     if (!(await ate(() => { const a = achar(d, 'input', RX_ASSUNTO); return a && a.value === m.assunto; }, 10000))) throw new Error('Assunto nao foi preenchido');
     if (!(await ate(() => /@/.test(achar(d, '[contenteditable]', RX_PARA).textContent), 10000))) throw new Error('Destinatario nao foi preenchido');
+    // Troca o texto puro pelo HTML (links e botao). Se o editor recusar, fica o texto puro que ja esta la.
+    try {
+      const ed = achar(d, '[contenteditable]', RX_CORPO);
+      ed.focus(); d.execCommand('selectAll'); d.execCommand('insertHTML', false, html(m.corpo));
+      await esperar(500);
+      if (!ed.querySelector('a[href]')) { d.execCommand('selectAll'); d.execCommand('insertText', false, m.corpo); }
+    } catch (e) {}
     if (m.anexo) {
       const nome = m.anexo.nome, bin = atob(m.anexo.b64), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
