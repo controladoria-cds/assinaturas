@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id), st = (t) => { $('st').textContent = t; };
 const atual = chrome.runtime.getManifest().version;
-chrome.storage.local.get('chave').then(({ chave }) => st(chave ? 'Chave salva (termina em …' + chave.slice(-4) + '). Cole outra para trocar.' : 'Nenhuma chave salva.'));
+chrome.storage.local.get('chave').then(({ chave }) => { st(chave ? 'Chave salva (termina em …' + chave.slice(-4) + ').' : 'Nenhuma chave salva. Gere uma no app ou cole abaixo.'); if (!chave) $('man').open = true; });
 
 // Atualizacao: 1a vez (ou permissao perdida) pede a pasta da extensao; depois disso o proprio agente atualiza sozinho.
 async function pasta(escolher) {

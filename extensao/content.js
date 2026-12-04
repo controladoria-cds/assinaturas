@@ -18,7 +18,7 @@
   // Layout em tabelas com estilos inline (o editor do Outlook descarta display/padding no <a>; o botao e uma celula colorida). Paragrafos = blocos separados por linha em branco.
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const FONTE = 'font-family:Segoe UI,Arial,sans-serif;';
-  const botao = (u) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td bgcolor="#0b6e4f" style="background:#0b6e4f;border-radius:6px"><a href="' + esc(u) + '" style="' + FONTE + 'display:block;padding:14px 34px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none">Assinar documento &rarr;</a></td></tr></table>';
+  const botao = (u) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0"><tr><td align="center" bgcolor="#0b6e4f" style="background:#0b6e4f;border-radius:6px;padding:12px 32px;' + FONTE + 'font-size:15px;font-weight:bold;white-space:nowrap"><a href="' + esc(u) + '" style="color:#ffffff;text-decoration:none">Assinar documento</a></td></tr></table>';
   const html = (t) => {
     const paras = String(t).trim().split(/\n\s*\n/).map((p) => p.split('\n'));
     const blocos = paras.map((ls, i) => ls.map((l) => {
