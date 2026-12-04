@@ -19,7 +19,8 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const IMG = 'https://controladoria-cds.github.io/assinaturas/img/';   // logos hospedadas no Pages; PNG porque o Outlook nao le webp em todos os clientes
   const FONTE ='font-family:Segoe UI,Arial,sans-serif;';
-  const botao = (u) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td align="center" valign="middle" bgcolor="#d71920" width="230" height="46" style="background:#d71920;border:1px solid #d71920;border-radius:6px;width:230px;height:46px;line-height:46px;mso-line-height-rule:exactly;' + FONTE + 'font-size:15px;font-weight:bold;white-space:nowrap"><a href="' + esc(u) + '" style="color:#ffffff;text-decoration:none;font-size:16px;line-height:46px;mso-line-height-rule:exactly">Assinar documento</a></td></tr></table>';
+  // Botao = imagem (o Outlook desktop dobra a altura de botoes em tabela). Sem as imagens carregadas aparece so o link de reserva logo abaixo.
+  const botao = (u) => '<div style="margin:22px 0 8px"><a href="' + esc(u) + '"><img src="' + IMG + 'botao-assinar-1.png" width="230" height="46" alt="Assinar documento" style="display:block;border:0;width:230px;height:46px"></a></div><div style="font-size:12px;color:#6b7280;margin:0 0 6px">Se o botão não aparecer, use este link: <a href="' + esc(u) + '" style="color:#d71920">abrir página de assinatura</a></div>';
   const html = (t) => {
     const paras = String(t).trim().split(/\n\s*\n/).map((p) => p.split('\n'));
     const blocos = paras.map((ls, i) => ls.map((l) => {
