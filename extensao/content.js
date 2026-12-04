@@ -15,10 +15,25 @@
   const contar = (d, n) => d.body.textContent.split(n).length - 1;
 
   // Corpo em texto puro vira HTML: o Outlook nao transforma URL em link sozinho. Link de assinatura vira botao; os demais viram link.
-  const html = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/https?:\/\/[^\s<]+/g, (u) => {
-    const a = /#\/assinar\//.test(u) ? '<a href="' + u + '" style="display:inline-block;background:#0a6;color:#fff;padding:10px 20px;border-radius:4px;text-decoration:none;font-weight:bold">Assinar documento</a>' : '<a href="' + u + '">' + u + '</a>';
-    return a;
-  }).replace(/\n/g, '<br>');
+  // Layout em tabelas com estilos inline (o editor do Outlook descarta display/padding no <a>; o botao e uma celula colorida). Paragrafos = blocos separados por linha em branco.
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const FONTE = 'font-family:Segoe UI,Arial,sans-serif;';
+  const botao = (u) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td bgcolor="#0b6e4f" style="background:#0b6e4f;border-radius:6px"><a href="' + esc(u) + '" style="' + FONTE + 'display:block;padding:14px 34px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none">Assinar documento &rarr;</a></td></tr></table>';
+  const html = (t) => {
+    const paras = String(t).trim().split(/\n\s*\n/).map((p) => p.split('\n'));
+    const blocos = paras.map((ls, i) => ls.map((l) => {
+      const m = l.match(/https?:\/\/\S+/);
+      if (m) {
+        if (/#\/assinar\//.test(m[0])) return botao(m[0]);
+        const pre = l.slice(0, m.index).replace(/[:\s]+$/, '');
+        return '<div style="margin:6px 0">' + (pre ? esc(pre) + ': ' : '') + '<a href="' + esc(m[0]) + '" style="color:#0b6e4f;font-weight:bold">' + (/#\/verificar\//.test(m[0]) ? 'Verificar autenticidade' : esc(m[0])) + '</a></div>';
+      }
+      if (/^Prazo:/.test(l)) return '<div style="margin:6px 0;padding:10px 14px;background:#fff4e0;border-left:4px solid #e08a00;color:#7a4a00;font-weight:bold">' + esc(l) + '</div>';
+      const css = i === 0 ? 'font-size:18px;font-weight:bold;margin:0 0 4px' : i === paras.length - 1 && paras.length > 2 ? 'font-size:12px;color:#6b7280;margin:18px 0 0' : 'margin:6px 0';
+      return '<div style="' + css + '">' + esc(l) + '</div>';
+    }).join(''));
+    return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;border:1px solid #e1e5ea;border-radius:8px;border-collapse:separate"><tr><td bgcolor="#0b6e4f" style="background:#0b6e4f;padding:16px 28px;' + FONTE + 'color:#ffffff;font-size:18px;font-weight:bold">Assinaturas</td></tr><tr><td bgcolor="#ffffff" style="background:#ffffff;padding:28px;' + FONTE + 'color:#1f2937;font-size:15px;line-height:1.55">' + blocos.join('<div style="height:10px"></div>') + '</td></tr></table>';
+  };
 
   const fila = async (corpo) => {
     const res = await chrome.runtime.sendMessage({ tipo: 'fila', corpo });
