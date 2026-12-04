@@ -19,7 +19,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const IMG = 'https://controladoria-cds.github.io/assinaturas/img/';   // logos hospedadas no Pages; PNG porque o Outlook nao le webp em todos os clientes
   const FONTE ='font-family:Segoe UI,Arial,sans-serif;';
-  const botao = (u) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td align="center" bgcolor="#d71920" style="background:#d71920;border-radius:6px;padding:13px 38px;' + FONTE + 'font-size:15px;font-weight:bold;white-space:nowrap"><a href="' + esc(u) + '" style="color:#ffffff;text-decoration:none">Assinar documento</a></td></tr></table>';
+  const botao = (u) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td align="center" valign="middle" bgcolor="#d71920" width="230" height="46" style="background:#d71920;border:1px solid #d71920;border-radius:6px;width:230px;height:46px;line-height:46px;mso-line-height-rule:exactly;' + FONTE + 'font-size:15px;font-weight:bold;white-space:nowrap"><a href="' + esc(u) + '" style="color:#ffffff;text-decoration:none;font-size:16px;line-height:46px;mso-line-height-rule:exactly">Assinar documento</a></td></tr></table>';
   const html = (t) => {
     const paras = String(t).trim().split(/\n\s*\n/).map((p) => p.split('\n'));
     const blocos = paras.map((ls, i) => ls.map((l) => {
