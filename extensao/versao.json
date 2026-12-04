@@ -1,5 +1,5 @@
 {
-  "versao": "1.6.0",
+  "versao": "1.6.1",
   "arquivos": [
     "manifest.json",
     "background.js",

@@ -14,6 +14,12 @@
   const RX_CORPO = /^(Corpo da mensagem|Message body)$/, RX_ENVIAR = /^(Enviar|Send)$/, RX_ASSUNTO = /^(Assunto|Add a subject)$/, RX_PARA = /^(Para|To)$/;
   const contar = (d, n) => d.body.textContent.split(n).length - 1;
 
+  // Corpo em texto puro vira HTML: o Outlook nao transforma URL em link sozinho. Link de assinatura vira botao; os demais viram link.
+  const html = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/https?:\/\/[^\s<]+/g, (u) => {
+    const a = /#\/assinar\//.test(u) ? '<a href="' + u + '" style="display:inline-block;background:#0a6;color:#fff;padding:10px 20px;border-radius:4px;text-decoration:none;font-weight:bold">Assinar documento</a>' : '<a href="' + u + '">' + u + '</a>';
+    return a;
+  }).replace(/\n/g, '<br>');
+
   const fila = async (corpo) => {
     const res = await chrome.runtime.sendMessage({ tipo: 'fila', corpo });
     if (!res) throw new Error('extensao sem resposta');
@@ -38,7 +44,7 @@
   // true = enviado e confirmado; false = cliquei em Enviar mas nao confirmei; lanca = falhou ANTES de clicar.
   const enviarUI = async (m) => {
     const para = String(m.para).split(/[;,]/).map((s) => s.trim()).filter(Boolean).join(';');
-    const url = location.origin + '/mail/deeplink/compose?to=' + encodeURIComponent(para) + '&subject=' + encodeURIComponent(m.assunto) + '&body=' + encodeURIComponent(m.corpo);
+    const url = location.origin + '/mail/deeplink/compose?to=' + encodeURIComponent(para) + '&subject=' + encodeURIComponent(m.assunto) + '&body=' + encodeURIComponent(html(m.corpo));
     if (url.length > 7500) throw new Error('Mensagem longa demais para o link de redacao');
     const w = janela();
     w.location.replace('about:blank'); await esperar(500); w.location.replace(url);
