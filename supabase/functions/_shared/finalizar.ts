@@ -33,7 +33,7 @@ export async function finalizarDocumento(db: Db, documentoId: string): Promise<{
     await enviarEmail(db, {
       dono: d.dono, para, anexo_path: path,
       assunto: `Documento assinado: ${d.titulo}`,
-      corpo: `Todas as assinaturas de "${d.titulo}" foram concluidas.\nO PDF final, com certificado, segue em anexo.\nCodigo de verificacao: ${d.codigo_verificacao}\nVerificar: ${linkSite(`verificar/${d.codigo_verificacao}`)}`,
+      corpo: `Todas as assinaturas de "${d.titulo}" foram concluidas.\n\nO PDF final, com certificado, segue em anexo.\nCodigo de verificacao: ${d.codigo_verificacao}\nVerificar: ${linkSite(`verificar/${d.codigo_verificacao}`)}`,
     });
   }
   return { pdf_final_path: path, hash_final };
