@@ -17,8 +17,9 @@
   // Corpo em texto puro vira HTML: o Outlook nao transforma URL em link sozinho. Link de assinatura vira botao; os demais viram link.
   // Layout em tabelas com estilos inline (o editor do Outlook descarta display/padding no <a>; o botao e uma celula colorida). Paragrafos = blocos separados por linha em branco.
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const FONTE = 'font-family:Segoe UI,Arial,sans-serif;';
-  const botao = (u) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0"><tr><td align="center" bgcolor="#0b6e4f" style="background:#0b6e4f;border-radius:6px;padding:12px 32px;' + FONTE + 'font-size:15px;font-weight:bold;white-space:nowrap"><a href="' + esc(u) + '" style="color:#ffffff;text-decoration:none">Assinar documento</a></td></tr></table>';
+  const IMG = 'https://controladoria-cds.github.io/assinaturas/img/';   // logos hospedadas no Pages; PNG porque o Outlook nao le webp em todos os clientes
+  const FONTE ='font-family:Segoe UI,Arial,sans-serif;';
+  const botao = (u) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td align="center" bgcolor="#d71920" style="background:#d71920;border-radius:6px;padding:15px 44px;' + FONTE + 'font-size:16px;font-weight:bold;white-space:nowrap"><a href="' + esc(u) + '" style="color:#ffffff;text-decoration:none">Assinar documento</a></td></tr></table>';
   const html = (t) => {
     const paras = String(t).trim().split(/\n\s*\n/).map((p) => p.split('\n'));
     const blocos = paras.map((ls, i) => ls.map((l) => {
@@ -26,13 +27,19 @@
       if (m) {
         if (/#\/assinar\//.test(m[0])) return botao(m[0]);
         const pre = l.slice(0, m.index).replace(/[:\s]+$/, '');
-        return '<div style="margin:6px 0">' + (pre ? esc(pre) + ': ' : '') + '<a href="' + esc(m[0]) + '" style="color:#0b6e4f;font-weight:bold">' + (/#\/verificar\//.test(m[0]) ? 'Verificar autenticidade' : esc(m[0])) + '</a></div>';
+        return '<div style="margin:6px 0">' + (pre ? esc(pre) + ': ' : '') + '<a href="' + esc(m[0]) + '" style="color:#d71920;font-weight:bold">' + (/#\/verificar\//.test(m[0]) ? 'Verificar autenticidade' : esc(m[0])) + '</a></div>';
       }
       if (/^Prazo:/.test(l)) return '<div style="margin:6px 0;padding:10px 14px;background:#fff4e0;border-left:4px solid #e08a00;color:#7a4a00;font-weight:bold">' + esc(l) + '</div>';
       const css = i === 0 ? 'font-size:18px;font-weight:bold;margin:0 0 4px' : i === paras.length - 1 && paras.length > 2 ? 'font-size:12px;color:#6b7280;margin:18px 0 0' : 'margin:6px 0';
       return '<div style="' + css + '">' + esc(l) + '</div>';
     }).join(''));
-    return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;border:1px solid #e1e5ea;border-radius:8px;border-collapse:separate"><tr><td bgcolor="#0b6e4f" style="background:#0b6e4f;padding:16px 28px;' + FONTE + 'color:#ffffff;font-size:18px;font-weight:bold">Assinaturas</td></tr><tr><td bgcolor="#ffffff" style="background:#ffffff;padding:28px;' + FONTE + 'color:#1f2937;font-size:15px;line-height:1.55">' + blocos.join('<div style="height:10px"></div>') + '</td></tr></table>';
+    return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;border:1px solid #e1e5ea;border-radius:8px;border-collapse:separate">'
+      + '<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:22px 36px;border-bottom:4px solid #d71920"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+      + '<td align="left"><img src="' + IMG + 'email-seara.png" height="48" alt="Seara" style="height:48px;border:0"></td>'
+      + '<td align="right"><img src="' + IMG + 'email-controladoria.png" height="56" alt="Controladoria Administrativa CDs" style="height:56px;border:0"></td></tr></table></td></tr>'
+      + '<tr><td bgcolor="#f3f4f6" style="background:#f3f4f6;padding:10px 36px;' + FONTE + 'color:#4b5563;font-size:12px;font-weight:bold;letter-spacing:1.5px">ASSINATURA ELETRÔNICA</td></tr>'
+      + '<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:34px 36px;' + FONTE + 'color:#1f2937;font-size:16px;line-height:1.6">' + blocos.join('<div style="height:10px"></div>') + '</td></tr>'
+      + '<tr><td bgcolor="#f3f4f6" style="background:#f3f4f6;padding:16px 36px;' + FONTE + 'color:#6b7280;font-size:12px;line-height:1.5">Enviado pelo sistema Assinaturas<br>Seara &middot; Controladoria Administrativa CDs</td></tr></table>';
   };
 
   const fila = async (corpo) => {
