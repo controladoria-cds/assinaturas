@@ -72,11 +72,11 @@ TT.V = TT.V || {};
       <p class="ajuda"><a href="${r.pdf_url}" target="_blank" rel="noopener">Abrir o PDF em outra aba</a> (o link vale poucos minutos).</p>
       <div class="folha-form" id="passo-1">
         <label class="check"><input type="checkbox" id="concordo" name="concordo" autocomplete="off"> Li e concordo com o documento acima</label>
-        <div class="acoes"><button class="btn btn-acao" id="pedir" disabled>Continuar</button></div></div>
+        <div class="acoes acoes-assinar"><button class="btn btn-acao" id="pedir" disabled>Continuar</button></div></div>
       <form class="folha-form" id="passo-2" hidden novalidate>
         <div class="campo"><label for="email-conf">Digite seu e-mail (${s.email_mascarado}) para confirmar</label>
           <input id="email-conf" name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required></div>
-        <div class="acoes"><button class="btn btn-acao" id="assinar">Assinar</button></div></form>
+        <div class="acoes acoes-assinar"><button class="btn btn-acao" id="assinar">Assinar</button></div></form>
       <details class="recusa"><summary>Recusar este documento</summary>
         <div class="campo" style="margin-top:12px"><label for="motivo">Motivo (obrigatório)</label><input id="motivo" name="motivo" autocomplete="off" maxlength="300"></div>
         <div class="campo"><label for="email-rec">Digite seu e-mail (${s.email_mascarado}) para confirmar a recusa</label><input id="email-rec" name="email_recusa" type="email" inputmode="email" autocomplete="email" spellcheck="false"></div>

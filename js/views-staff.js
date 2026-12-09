@@ -39,7 +39,7 @@ TT.V = TT.V || {};
       <form class="busca" role="search" id="busca">
         <div class="busca-campo"><label class="so-leitor" for="q">Buscar</label>${icone("i-busca")}<input id="q" name="q" autocomplete="off" spellcheck="false" value="${q.get("q") || ""}" placeholder="Pesquisar por título ou tag…"></div>
         ${tag ? h`<span class="tag">${tag} <a href="${href({ tag: "" })}">limpar</a></span>` : ""}
-        <button type="submit" class="btn btn-acao">Buscar</button></form>
+        <button type="submit" class="btn">Buscar</button></form>
       ${vis.length ? h`<ul class="docs">${linhas}</ul>` : busca || tag ? h`<div class="vazio">Nenhum documento neste filtro. <a href="${href({ q: "", tag: "" })}">Limpar filtros</a></div>`
         : docs.length ? h`<div class="vazio">Nenhum documento nesta aba.</div>`
         : h`<div class="vazio">Nenhum documento ainda. ${soLe() ? "" : h`<a class="btn btn-acao" href="#/novo">Novo documento</a>`}</div>`}`);
@@ -97,7 +97,7 @@ TT.V = TT.V || {};
             <div class="campo"><label for="id_tags">Tags</label><input id="id_tags" name="tags" autocomplete="off" aria-describedby="ajuda-tags" placeholder="Ex.: NR‑35, Turma A…"><div class="ajuda" id="ajuda-tags">Separe por vírgula.</div></div>
             <div class="campo"><label for="id_enviar">Enviar cópia assinada para</label><input id="id_enviar" name="enviar_para" autocomplete="off" aria-describedby="ajuda-enviar" inputmode="email" spellcheck="false" placeholder="rh@empresa.com, gestor@empresa.com"><div class="ajuda" id="ajuda-enviar">E-mails que recebem o PDF final. Opcional.</div></div>
           </div></section>
-        <fieldset class="cartao"><legend class="cartao-cab c-azul">${icone("i-pessoa")}Signatários (na ordem de assinatura)</legend>
+        <fieldset class="cartao"><legend class="cartao-cab">${icone("i-pessoa")}Signatários (na ordem de assinatura)</legend>
           <div class="cartao-corpo"><div class="ajuda">CPF é opcional. Linhas vazias são ignoradas.</div><div class="linha-cab" aria-hidden="true"><span>Nome</span><span>CPF</span><span>E-mail</span></div>${Array.from({ length: NSIG }, (_, i) => linhaSig(i))}</div></fieldset>
         ${cartaoPosicionar()}
         <div class="acoes"><button class="btn btn-acao" id="criar">Criar documento</button><a class="btn" href="#/">Cancelar</a></div>
@@ -167,19 +167,21 @@ TT.V = TT.V || {};
       <p class="ajuda doc-resumo">${d.prazo ? "Prazo: " + dd(d.prazo) + ". " : ""}${d.ordem === "sequencial" ? "Assinatura em ordem." : "Assinatura em paralelo."}
         ${(d.tags || []).map((t) => h`<a class="tag" href="#/?e=${aba}&tag=${encodeURIComponent(t)}">${t}</a>`)}</p>
       ${motivo ? h`<p class="ajuda doc-resumo">Motivo da recusa: ${motivo}</p>` : ""}
-      <div class="acoes" style="margin-bottom:16px">
-        <button class="btn" id="ver-pdf">Ver PDF original</button>
-        ${d.pdf_final_path ? h`<button class="btn" id="pdf-final">Baixar PDF assinado</button>` : ""}
-        ${pode && d.status === "rascunho" ? h`<a class="btn" href="#/posicionar/${d.id}">Posicionar assinaturas</a><button class="btn btn-acao" id="enviar">Enviar para assinatura</button>` : ""}
-        ${pode && d.status === "pendente" ? h`<button class="btn" id="lembrar">Enviar lembretes</button>` : ""}
-        ${pode && d.status === "concluido" && !d.pdf_final_path ? h`<button class="btn btn-acao" id="refinalizar">Gerar PDF final</button>` : ""}
-        ${pode && ["rascunho", "pendente"].includes(d.status) ? h`<button class="btn" id="editar">Editar assinantes</button><button class="btn btn-perigo" id="cancelar">Cancelar documento</button>` : ""}
+      <div class="acoes acoes-mais" style="margin-bottom:16px">
+        ${pode && d.status === "rascunho" ? h`<button class="btn btn-acao" id="enviar">Enviar para assinatura</button>` : ""}
+        ${pode && d.status === "pendente" ? h`<button class="btn btn-acao" id="lembrar">Enviar lembretes</button>` : ""}
+        ${d.pdf_final_path ? h`<button class="btn btn-acao" id="pdf-final">Baixar PDF assinado</button>` : pode && d.status === "concluido" ? h`<button class="btn btn-acao" id="refinalizar">Gerar PDF final</button>` : ""}
+        <details class="pop"><summary class="btn">Mais ações</summary><div class="pop-lista">
+          <button class="pop-item" id="ver-pdf">Ver PDF original</button>
+          ${pode && d.status === "rascunho" ? h`<a class="pop-item" href="#/posicionar/${d.id}">Posicionar assinaturas</a>` : ""}
+          ${pode && ["rascunho", "pendente"].includes(d.status) ? h`<button class="pop-item" id="editar">Editar assinantes</button><button class="pop-item" id="cancelar" style="color:var(--erro)">Cancelar documento</button>` : ""}
+        </div></details>
       </div>
-      ${links ? h`<section class="cartao cartao-largo" aria-labelledby="t-links"><div class="cartao-cab c-rosa">${icone("i-alvo")}<h2 id="t-links">Links de assinatura</h2></div>
+      ${links ? h`<section class="cartao cartao-largo" aria-labelledby="t-links"><div class="cartao-cab">${icone("i-alvo")}<h2 id="t-links">Links de assinatura</h2></div>
         <div class="cartao-corpo"><p>Estes links aparecem só agora (o sistema guarda apenas o hash). Os convites também saem por e-mail, em instantes.</p>
         <ul class="links">${links.map((l) => h`<li><strong>${l.nome || nome(l.signatario_id)}</strong>${copiavel(l.link || TT.u.linkAssinar(l.token), l.nome || nome(l.signatario_id))}</li>`)}</ul></div></section>` : ""}
       <div id="editor-sig" hidden></div>
-      <section class="cartao cartao-largo" aria-labelledby="t-sig"><div class="cartao-cab c-azul">${icone("i-pessoa")}<h2 id="t-sig">Signatários</h2></div>
+      <section class="cartao cartao-largo" aria-labelledby="t-sig"><div class="cartao-cab">${icone("i-pessoa")}<h2 id="t-sig">Signatários</h2></div>
         <table><thead><tr><th scope="col">#</th><th scope="col">Signatário</th><th scope="col" class="col-sec">CPF</th><th scope="col" class="col-sec">Posição</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead><tbody>
         ${sigs.map((s) => h`<tr><td>${s.ordem}</td><td>${s.nome}<br><span class="ajuda">${s.email}</span></td><td class="col-sec">${s.cpf || "-"}</td>
           <td class="col-sec">${s.pagina ? "Pág. " + s.pagina : "Padrão"}</td><td>${st(SIG, s.estado)}</td><td>${pode && d.status === "pendente" && s.estado === "liberado" ? h`<button class="link-btn" data-reenviar="${s.id}" aria-label="Reenviar o convite para ${s.nome}">Reenviar</button>` : ""}</td></tr>`)}</tbody></table></section>
@@ -213,7 +215,7 @@ TT.V = TT.V || {};
       if (!editaveis.length) return TT.msg("Todos já assinaram ou recusaram: não há o que editar.", "error");
       const area = $("#editor-sig");
       area.hidden = false;
-      area.innerHTML = h`<section class="cartao cartao-largo" aria-labelledby="t-edit"><div class="cartao-cab c-azul">${icone("i-pessoa")}<h2 id="t-edit">Editar assinantes</h2></div>
+      area.innerHTML = h`<section class="cartao cartao-largo" aria-labelledby="t-edit"><div class="cartao-cab">${icone("i-pessoa")}<h2 id="t-edit">Editar assinantes</h2></div>
         <div class="cartao-corpo"><ul class="msgs" id="ed-msgs" role="alert" hidden></ul>
         ${editaveis.map((s) => h`<div class="grade" data-id="${s.id}" style="grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
           <div class="campo"><label>Nome ${s.ordem}<input name="nome" value="${s.nome}" autocomplete="off"></label></div>

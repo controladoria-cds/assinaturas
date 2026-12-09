@@ -58,7 +58,7 @@ window.TT = window.TT || {};
     const el = publica ? $("#pub-conteudo") : $("#vista");
     if (ultima !== bruto) TT.limparMsg();
     document.querySelectorAll("#menu [data-rota]").forEach((a) => {
-      if (achada && a.dataset.rota === achada[3]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (achada && a.dataset.rota === achada[3]) { a.setAttribute("aria-current", "page"); const g = a.closest("#menu-adm"); if (g) g.open = true; } else a.removeAttribute("aria-current");
     });
     try {
       if (!nome) {
