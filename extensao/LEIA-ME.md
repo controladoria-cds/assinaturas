@@ -1,7 +1,7 @@
 # Extensão Assinaturas (agente de e-mail)
 
 - Envia a fila de e-mails do app pelo Outlook web (Edge/Chrome). Sem PowerShell, sem favorito.
-- **Instalar:** tela "Agente de e-mail" do app → Baixar extensão → descompactar numa pasta fixa → `edge://extensions` (ou `chrome://extensions`) → Modo do desenvolvedor → Carregar sem pacote.
+- **Instalar:** tela "Agente de e-mail" do app → Instalar extensão (escolher pasta) → `edge://extensions` ou `chrome://extensions` → Modo do desenvolvedor → Carregar sem pacote (Chrome: "sem compactação").
 - **Chave:** "Gerar chave e ativar" no app; chega sozinha à extensão (ou cole no ícone).
 - **Atualizar (dev):** mude `version` no `manifest.json`, rode `python extensao/empacotar.py`, commit e push. Gera `termos-extensao.zip` e `versao.json`.
 - **Atualização nos usuários:** a cada hora a extensão compara com `versao.json`. Com a pasta autorizada (ícone → "Autorizar atualização automática", uma vez), baixa os arquivos, grava e recarrega sozinha. Sem autorização, o ícone mostra ↑ e "Atualizar agora" faz o mesmo com 1 clique.

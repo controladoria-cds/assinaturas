@@ -211,21 +211,34 @@ TT.V = TT.V || {};
   };
   // ---------- agente de e-mail (extensao do navegador) ----------
   const maisNova = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+  // Grava os arquivos da extensao numa pasta escolhida pela pessoa (dispensa descompactar o zip).
+  const PASTA_EXT = "assinaturas-extensao";
+  const baixarExtensao = async (destino) => {
+    const buscar = async (nome) => { const r = await fetch("extensao/" + nome, { cache: "no-store" }); if (!r.ok) throw new Error("não achei " + nome + " no site"); return r; };
+    const { arquivos } = await (await buscar("versao.json")).json();
+    // Baixa tudo antes de gravar, para nao deixar a pasta pela metade.
+    const prontos = await Promise.all(arquivos.map(async (nome) => [nome, await (await buscar(nome)).arrayBuffer()]));
+    const pasta = await destino.getDirectoryHandle(PASTA_EXT, { create: true });
+    for (const [nome, dados] of prontos) { const w = await (await pasta.getFileHandle(nome, { create: true })).createWritable(); await w.write(dados); await w.close(); }
+  };
   TT.V.agente = async (p, q, el) => {
     TT.titulo("Agente de e-mail");
     const raiz = document.documentElement;
     let pub = null;
+    const edge = navigator.userAgent.includes("Edg/"), grava = !!window.showDirectoryPicker;
+    const endereco = edge ? "edge://extensions" : "chrome://extensions";
     el.innerHTML = h`<div class="cabeca"><div><h1>Agente de e-mail</h1><p class="sub">Envia sozinho os e-mails do app (convites, lembretes e o documento assinado) pelo seu Outlook na web.</p></div></div>
       <section class="cartao cartao-largo" aria-labelledby="t-est"><div class="cartao-cab c-cinza">${icone("i-agente")}<h2 id="t-est">Estado da extensão</h2></div>
         <div class="cartao-corpo" id="a-estado" role="status" aria-live="polite"></div></section>
       <section class="cartao cartao-largo" aria-labelledby="t-inst"><div class="cartao-cab c-cinza">${icone("i-gerar")}<h2 id="t-inst">Instalação da extensão</h2></div><div class="cartao-corpo">
         <p class="ajuda" style="font-size:14px">Funciona no Edge e no Chrome. O navegador não permite instalar uma extensão com um clique fora da loja oficial, então são 4 passos, uma vez só.</p>
-        <div class="acoes" style="margin:12px 0 16px"><a class="btn btn-acao" id="a-baixar" href="extensao/termos-extensao.zip" download="termos-extensao.zip">Baixar extensão</a><span class="ajuda" id="a-pub"></span></div>
+        <div class="acoes" style="margin:12px 0 16px"><a class="btn btn-acao" id="a-baixar" href="extensao/termos-extensao.zip" download="termos-extensao.zip">${grava ? "Instalar extensão" : "Baixar extensão"}</a><span class="ajuda" id="a-pub"></span></div>
+        <p id="a-salva" role="status"></p>
         <ol class="lista-passos">
-          <li>Descompacte o arquivo numa pasta que só ela use, por exemplo <span class="mono" translate="no">C:\Extensoes\assinaturas</span>. Não apague nem mova essa pasta depois: é nela que a extensão vive.</li>
-          <li>Abra a página de extensões do navegador: <span class="mono" translate="no">edge://extensions</span> <button type="button" class="btn btn-peq" data-copiar="edge://extensions" aria-label="Copiar edge://extensions">Copiar</button> ou <span class="mono" translate="no">chrome://extensions</span> <button type="button" class="btn btn-peq" data-copiar="chrome://extensions" aria-label="Copiar chrome://extensions">Copiar</button>. Cole no endereço do navegador.</li>
-          <li>Ligue o <strong>Modo do desenvolvedor</strong> (no Edge, fica no menu lateral; no Chrome, no canto superior direito).</li>
-          <li>Clique em <strong>Carregar sem pacote</strong> (Chrome) ou <strong>Carregar descompactada</strong> (Edge) e escolha a pasta do passo 1.</li>
+          <li>${grava ? h`Clique em <strong>Instalar extensão</strong> e escolha onde salvar, por exemplo a pasta Documentos. A pasta <span class="mono" translate="no">${PASTA_EXT}</span> é criada ali.` : h`Baixe e descompacte o arquivo numa pasta que só a extensão use.`} Não apague nem mova essa pasta depois: é nela que a extensão vive.</li>
+          <li>Abra a página de extensões: <span class="mono" translate="no">${endereco}</span> <button type="button" class="btn btn-peq" data-copiar="${endereco}" aria-label="Copiar ${endereco}">Copiar</button> Cole no endereço do navegador.</li>
+          <li>Ligue o <strong>Modo do desenvolvedor</strong> (${edge ? "no menu lateral" : "no canto superior direito"}).</li>
+          <li>Clique em <strong>${edge ? "Carregar sem pacote" : "Carregar sem compactação"}</strong> e escolha a pasta do passo 1.</li>
         </ol></div></section>
       <section class="cartao cartao-largo" aria-labelledby="t-chave"><div class="cartao-cab c-cinza">${icone("i-alvo")}<h2 id="t-chave">Chave de ativação</h2></div><div class="cartao-corpo">
         <p>A chave liga a extensão à sua conta. Com a extensão instalada, ela vai sozinha para lá: não há nada para copiar. Gerar outra invalida a anterior.</p>
@@ -254,6 +267,20 @@ TT.V = TT.V || {};
     document.addEventListener("tt-ext", ouvir);
     window.postMessage({ tipo: "tt-ping" }, location.origin); // a extensao pode ter carregado depois desta tela
     fetch("extensao/versao.json", { cache: "no-store" }).then((r) => r.json()).then((j) => { pub = j; $("#a-pub") && ($("#a-pub").textContent = `Versão ${j.versao}`); estado(); }).catch(() => {});
+
+    let salvando = false;
+    $("#a-baixar").addEventListener("click", async (ev) => {
+      if (!grava) return; // navegador sem acesso a pastas: segue o download do zip
+      ev.preventDefault();
+      if (salvando) return;
+      salvando = true;
+      try {
+        await baixarExtensao(await window.showDirectoryPicker({ id: "tt-instalar", mode: "readwrite", startIn: "documents" }));
+        $("#a-salva").textContent = `Extensão salva na pasta ${PASTA_EXT}. Agora siga do passo 2.`;
+      } catch (e) {
+        if (e.name !== "AbortError") TT.msg("Não deu para salvar a extensão: " + e.message, "error");
+      } finally { salvando = false; }
+    });
 
     const b = $("#a-gerar");
     b.addEventListener("click", TT.acao(b, async () => {
