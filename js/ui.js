@@ -53,6 +53,19 @@ window.TT = window.TT || {};
   };
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-copiar]"); if (b) TT.copiar(b, b.dataset.copiar); });
 
+  // Ao sair do campo: nome de pessoa com iniciais maiúsculas (de, da, dos... minúsculas) e e-mail todo minúsculo.
+  TT.nomeProprio = (t) => t.trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR")
+    .replace(/(^|[\s\-'’])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase("pt-BR"))
+    .replace(/ (De|Da|Do|Das|Dos|E)(?= )/g, (m) => m.toLowerCase());
+  document.addEventListener("change", (e) => {
+    const i = e.target;
+    if (!i.matches || !i.matches("input")) return;
+    // #m-nome é o nome de um modelo de termo, não de pessoa.
+    const v = i.matches("[type=email], [name=email]") ? i.value.trim().toLowerCase()
+      : i.matches("[name=nome]:not(#m-nome), #p-entregue_por") ? TT.nomeProprio(i.value) : i.value;
+    if (v !== i.value) { i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); }
+  }, true);
+
   // Erros junto ao campo (aria-invalid + aria-describedby), foco no primeiro.
   let n = 0;
   const restaurar = (i) => {
