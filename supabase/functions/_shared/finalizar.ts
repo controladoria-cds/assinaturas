@@ -13,7 +13,10 @@ export async function finalizarDocumento(db: Db, documentoId: string): Promise<{
   }));
   const original = await baixar(db, d.arquivo_path);
   if (!iguais(await sha256hex(original), d.hash_sha256)) throw new Erro(409, "documento_alterado", "O arquivo original nao confere com o hash registrado. Finalizacao bloqueada.");
+  // Termo da portaria sai sem a pagina de certificado (titulo e tag postos por js/views-portaria.js).
+  const portaria = d.titulo.startsWith("Entrega de documentos e encomendas - Portaria") && (d.tags ?? []).includes("Portaria");
   const pdf = await gerarFinal(original, {
+    sem_certificado: portaria,
     titulo: d.titulo, codigo_verificacao: d.codigo_verificacao, hash_sha256: d.hash_sha256,
     url_verificar: linkSite(`verificar/${d.codigo_verificacao}`),
   }, marcas);
@@ -33,7 +36,7 @@ export async function finalizarDocumento(db: Db, documentoId: string): Promise<{
     await enviarEmail(db, {
       dono: d.dono, para, anexo_path: path,
       assunto: `Documento assinado: ${d.titulo}`,
-      corpo: `Todas as assinaturas de "${d.titulo}" foram concluidas.\n\nO PDF final, com certificado, segue em anexo.\nCodigo de verificacao: ${d.codigo_verificacao}\nVerificar: ${linkSite(`verificar/${d.codigo_verificacao}`)}`,
+      corpo: `Todas as assinaturas de "${d.titulo}" foram concluidas.\n\nO PDF final${portaria ? "" : ", com certificado,"} segue em anexo.\nCodigo de verificacao: ${d.codigo_verificacao}\nVerificar: ${linkSite(`verificar/${d.codigo_verificacao}`)}`,
     });
   }
   return { pdf_final_path: path, hash_final };

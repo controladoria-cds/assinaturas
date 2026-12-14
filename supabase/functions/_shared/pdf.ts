@@ -8,7 +8,7 @@ export type Marca = {
   pagina: number | null; x: number | null; y: number | null; w: number; h: number;
   assinado_em: string; hash_documento: string;
 };
-export type DocInfo = { titulo: string; codigo_verificacao: string; hash_sha256: string; url_verificar: string };
+export type DocInfo = { titulo: string; codigo_verificacao: string; hash_sha256: string; url_verificar: string; sem_certificado?: boolean };
 
 const MARGEM = 20;
 const t = (s: string, n = 200) => (s ?? "").normalize("NFC").slice(0, n).replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
@@ -40,7 +40,7 @@ export async function gerarFinal(original: Uint8Array, doc: DocInfo, marcas: Mar
     const p = paginas[Math.min(Math.max(m.pagina ?? paginas.length, 1), paginas.length) - 1];
     carimbo(p, m, i, doc.codigo_verificacao, f, fb);
   });
-  await certificado(pdf, doc, marcas, f, fb);
+  if (!doc.sem_certificado) await certificado(pdf, doc, marcas, f, fb);
   return await pdf.save();
 }
 
