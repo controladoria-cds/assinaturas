@@ -67,3 +67,9 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 
 .campo.solta { border: 2px dashed var(--linha); border-radius: var(--raio); padding: 12px; }
 .campo.solta.arrastando { border-color: var(--tinta); background: var(--linha-2); }
+/* Usuários no computador: cada pessoa em uma linha; se faltar largura, a tabela rola. */
+@media (min-width: 901px) {
+  #u-tabela td { overflow-wrap: normal; }
+  #u-tabela td:nth-child(n+2), #u-tabela .acoes-linha { white-space: nowrap; flex-wrap: nowrap; }
+  #u-tabela select { min-width: 160px; }
+}

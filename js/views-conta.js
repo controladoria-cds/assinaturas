@@ -114,7 +114,7 @@ TT.V = TT.V || {};
       $("#u-n").textContent = lista.length;
       $("#u-tabela").innerHTML = h`<table class="tabela-empilhada"><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Papel</th><th scope="col">Último acesso</th><th scope="col">Ações</th></tr></thead><tbody>
         ${vis.length ? vis.map((c) => h`<tr><td data-rotulo="Nome">${c.nome || "-"}</td><td data-rotulo="E-mail">${c.email}</td>
-          <td data-rotulo="Papel"><select name="papel" autocomplete="off" data-papel="${c.id}" aria-label="Papel de ${c.email}" ${c.id === eu.id ? "disabled" : ""}>${PAPEIS.map(([v, r]) => h`<option value="${v}" ${v === papelDe(c) ? "selected" : ""}>${r}</option>`)}</select></td>
+          <td data-rotulo="Papel"><select name="papel" autocomplete="off" data-papel="${c.id}" aria-label="Papel de ${c.email}" ${c.id === eu.id ? "disabled" : ""}>${PAPEIS.map(([v, r]) => h`<option value="${v}" ${v === papelDe(c) ? "selected" : ""}>${r.split(" (")[0]}</option>`)}</select></td>
           <td data-rotulo="Último acesso">${c.ultimo_acesso ? TT.u.dh(c.ultimo_acesso) : "-"}</td>
           <td data-rotulo="Ações"><div class="acoes-linha"><button type="button" class="link-btn" data-editar="${c.id}" aria-label="Editar ${c.email}">Editar</button><button type="button" class="link-btn" data-redef="${c.id}" aria-label="Redefinir senha de ${c.email}">Redefinir senha</button>
             ${c.id === eu.id ? "" : h`<button type="button" class="link-btn link-perigo" data-apagar="${c.id}" aria-label="Apagar conta de ${c.email}">Apagar conta</button>`}</div></td></tr>`)
