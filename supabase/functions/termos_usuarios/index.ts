@@ -20,7 +20,7 @@ servir(async (req, c, db) => {
     ler(await db.rpc("registrar_auditoria", { p_doc: null, p_ator: user.email ?? user.id, p_evento: evento, p_detalhe: detalhe, p_ip: ip }));
   const acessos = async () => ler(await db.from("perfis_termos").select("id, staff, admin")) as { id: string; staff: boolean; admin: boolean }[];
   // admin implica staff; consulta e exclusivo de staff (Admin=admin+staff, Suprimentos=staff, Consulta=consulta, Sem acesso=nada)
-  const flags = () => { const admin = c.admin === true, staff = admin || c.staff === true; return { staff, admin, consulta: !staff && c.consulta === true }; };
+  const flags = () => { const admin = c.admin === true, staff = admin || c.staff === true; const consulta = !staff && c.consulta === true; return { staff, admin, consulta, portaria: !staff && !consulta && c.portaria === true }; };
   // login compartilhado: nunca troca a senha de quem existe em public.perfis (controle-saida); erro de leitura aborta
   const barrarControle = async (id: string) => {
     const ctl = await db.schema("public").from("perfis").select("id").eq("id", id).maybeSingle();
@@ -35,11 +35,11 @@ servir(async (req, c, db) => {
 
   switch (c.acao) {
     case "listar": {
-      const perfis = new Map(ler(await db.from("perfis_termos").select("id, nome, staff, admin, consulta")).map((p: any) => [p.id, p]));
+      const perfis = new Map(ler(await db.from("perfis_termos").select("id, nome, staff, admin, consulta, portaria")).map((p: any) => [p.id, p]));
       const usuarios = (await listaAuth()).map((u: any) => {
         const p: any = perfis.get(u.id);
         return {
-          id: u.id, email: u.email, nome: p?.nome || u.user_metadata?.nome || "", staff: !!p?.staff, admin: !!p?.admin, consulta: !!p?.consulta && !p?.staff,
+          id: u.id, email: u.email, nome: p?.nome || u.user_metadata?.nome || "", staff: !!p?.staff, admin: !!p?.admin, consulta: !!p?.consulta && !p?.staff, portaria: !!p?.portaria && !p?.staff && !p?.consulta,
           ultimo_acesso: u.last_sign_in_at ?? null, eu: u.id === user.id,
         };
       }).sort((a: any, b: any) => (a.nome || a.email || "").localeCompare(b.nome || b.email || "", "pt-BR"));
@@ -123,7 +123,7 @@ servir(async (req, c, db) => {
         const { error } = await db.auth.admin.deleteUser(id); // perfis_termos/agentes saem em cascata; nada imutavel referencia o usuario
         if (error) throw new Erro(400, "auth", error.message);
       } else {
-        ler(await db.from("perfis_termos").update({ staff: false, admin: false, consulta: false }).eq("id", id));
+        ler(await db.from("perfis_termos").update({ staff: false, admin: false, consulta: false, portaria: false }).eq("id", id));
       }
       await audit("usuario_excluido", { id, email, modo: r.modo, motivo: r.motivo ?? null });
       return { ok: true, modo: r.modo, motivo: r.motivo ?? null };

@@ -69,9 +69,9 @@ TT.V = TT.V || {};
 
   // ---------- usuários (admin) ----------
   // Mesma ideia da aba Usuários do controle-saida-mi: criar, buscar, mudar acesso, nova senha, apagar.
-  const PAPEIS = [["", "Sem acesso"], ["suprimentos", "Suprimentos (cria, envia e vê todos)"], ["consulta", "Consulta (só vê todos)"], ["admin", "Administrador"]];
-  const papelDe = (c) => (c.admin ? "admin" : c.staff ? "suprimentos" : c.consulta ? "consulta" : "");
-  const flags = (papel) => ({ staff: papel === "suprimentos" || papel === "admin", admin: papel === "admin", consulta: papel === "consulta" });
+  const PAPEIS = [["", "Sem acesso"], ["suprimentos", "Suprimentos (cria, envia e vê todos)"], ["consulta", "Consulta (só vê todos)"], ["portaria", "Portaria (só Termos Portaria e agente)"], ["admin", "Administrador"]];
+  const papelDe = (c) => (c.admin ? "admin" : c.staff ? "suprimentos" : c.consulta ? "consulta" : c.portaria ? "portaria" : "");
+  const flags = (papel) => ({ staff: papel === "suprimentos" || papel === "admin", admin: papel === "admin", consulta: papel === "consulta", portaria: papel === "portaria" });
 
   TT.V.usuarios = async (p, q, el) => {
     TT.titulo("Usuários");

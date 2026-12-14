@@ -53,7 +53,7 @@ TT.mock = {
       usuario: () => u,
       entrar: async (email, senha) => {
         if (!senha || /errad/.test(email)) throw TT.Local("E-mail ou senha incorretos.");
-        u = /^consulta@/.test(email) ? { id: "u4", nome: "Carla Consulta", email, staff: false, admin: false, consulta: true, acesso: true } : { id: "u1", nome: "Usuário Demo", email, staff: true, admin: true, acesso: true, trocar: /[?&]trocar=1/.test(location.search) }; try { sessionStorage.setItem("tt_mock_user", /^consulta@/.test(email) ? "2" : "1"); } catch (_) { /* sem storage */ } },
+        u = /^portaria@/.test(email) ? { id: "u5", nome: "Portaria", email, staff: false, admin: false, consulta: false, portaria: true, acesso: true } : /^consulta@/.test(email) ? { id: "u4", nome: "Carla Consulta", email, staff: false, admin: false, consulta: true, acesso: true } : { id: "u1", nome: "Usuário Demo", email, staff: true, admin: true, acesso: true, trocar: /[?&]trocar=1/.test(location.search) }; try { sessionStorage.setItem("tt_mock_user", /^consulta@/.test(email) ? "2" : "1"); } catch (_) { /* sem storage */ } },
       trocarSenha: async (s) => { if (u) u.trocar = false; try { sessionStorage.setItem("tt_mock_trocou", "1"); } catch (_) { /* sem storage */ } },
       usuarios: {
         listar: async () => atraso(contas.map((c) => ({ ...c }))),

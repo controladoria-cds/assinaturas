@@ -52,6 +52,7 @@ ${DECLARACOES.map((d, i) => `${i + 1}. ${d}`).join("\n")}`;
     TT.titulo("Termos Portaria");
     const d = new Date(); // data local; toISOString() viraria o dia à noite
     const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const eu = TT.sessao || {};
     el.innerHTML = h`<div class="cabeca"><div><h1>Termos Portaria</h1><p class="sub">Preencha, confira o termo e envie. Quem entrega e quem recebe assinam.</p></div></div>
       <form id="form-portaria" novalidate autocomplete="off">
         <ul class="msgs" id="erros" role="alert" hidden></ul>
@@ -63,7 +64,7 @@ ${DECLARACOES.map((d, i) => `${i + 1}. ${d}`).join("\n")}`;
           </div></section>`)}</div>
           <section class="cartao" aria-labelledby="p-titulo"><div class="cartao-cab c-azul"><h2 id="p-titulo">${TITULO}</h2></div><div class="cartao-corpo"><div class="termo" id="p-termo"></div></div></section>
         </div>
-        <div class="acoes"><button class="btn btn-acao" id="p-enviar">Enviar para assinatura</button><a class="btn" href="#/">Cancelar</a></div>
+        <div class="acoes"><button class="btn btn-acao" id="p-enviar">Enviar para assinatura</button>${eu.portaria ? "" : h`<a class="btn" href="#/">Cancelar</a>`}</div>
       </form>
       <section id="resultado" aria-live="polite"></section>`.s;
 
@@ -71,7 +72,6 @@ ${DECLARACOES.map((d, i) => `${i + 1}. ${d}`).join("\n")}`;
     const ler = () => Object.fromEntries(CAMPOS.map(([n]) => [n, $(`#p-${n}`).value.trim().replace(/\s+/g, " ")]));
     const texto = (v) => TT.pdf.preencher(TERMO, Object.fromEntries(Object.entries({ ...v, data: v.data.split("-").reverse().join("/") }).map(([k, x]) => [k, x || "______"]))).texto;
     const previa = () => { $("#p-termo").textContent = texto(ler()); };
-    const eu = TT.sessao || {};
     const padrao = () => {
       $("#p-entregue_por").value = eu.nome || ""; $("#p-email_envia").value = eu.email || "";
       $("#p-data").value = hoje; $("#p-quantidade").value = "1"; $("#p-ressalvas").value = "Nenhuma";
@@ -111,9 +111,9 @@ ${DECLARACOES.map((d, i) => `${i + 1}. ${d}`).join("\n")}`;
       padrao();
       res.innerHTML = h`<section class="cartao" aria-label="Termo gerado"><div class="cartao-cab c-azul"><h2>${erro ? "Termo salvo, mas não enviado" : "Enviado para as duas assinaturas"}</h2></div><div class="cartao-corpo">
         <p>${st(DOC, status)}</p>
-        ${erro ? h`<p class="erro">${erro} Abra o documento e envie por lá.</p>` : h`<p>O PDF assinado chega em ${envia} depois das duas assinaturas.</p>`}
+        ${erro ? h`<p class="erro">${erro} ${eu.portaria ? "Avise o administrador; o termo ficou salvo como rascunho." : "Abra o documento e envie por lá."}</p>` : h`<p>O PDF assinado chega em ${envia} depois das duas assinaturas.</p>`}
         ${links.map((l) => h`<div class="campo"><label>${l.nome}</label><span class="link-copiar"><input readonly name="link" value="${l.link}" aria-label="Link de assinatura de ${l.nome}" onfocus="this.select()"><button type="button" class="btn btn-peq" data-copiar="${l.link}" aria-label="Copiar link de ${l.nome}">Copiar</button><a class="btn btn-peq" href="${l.link}" target="_blank" rel="noopener" aria-label="Assinar como ${l.nome}">Assinar</a></span></div>`)}
-        <p><a href="#/documento/${id}">Abrir documento</a></p></div></section>`.s;
+        ${eu.portaria ? "" : h`<p><a href="#/documento/${id}">Abrir documento</a></p>`}</div></section>`.s;
       res.scrollIntoView({ block: "nearest" });
     }, (m, err) => falha([TT.erroAmigavel(err, { servidor: true })])));
   };

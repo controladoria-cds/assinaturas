@@ -8,8 +8,8 @@ servir(async (_req, c, db) => {
   const ag = ler(await db.from("agentes").select("dono").eq("chave_hash", await sha256hex(c.chave)).maybeSingle());
   if (!ag) throw new Erro(401, "chave_invalida", "Chave do agente invalida: gere outra no painel.");
   // quem perdeu o acesso ao app perde tambem a chave (a chave nao expira sozinha)
-  const perfil = ler(await db.from("perfis_termos").select("staff").eq("id", ag.dono).maybeSingle());
-  if (!perfil?.staff) throw new Erro(401, "chave_invalida", "Este usuario nao tem mais acesso ao app.");
+  const perfil = ler(await db.from("perfis_termos").select("staff, portaria").eq("id", ag.dono).maybeSingle());
+  if (!perfil?.staff && !perfil?.portaria) throw new Erro(401, "chave_invalida", "Este usuario nao tem mais acesso ao app.");
 
   switch (c.acao ?? "listar") {
     case "listar": {

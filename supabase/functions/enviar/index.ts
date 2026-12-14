@@ -9,11 +9,11 @@ servir(async (req, c, db) => {
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer /i, "");
   const { data: { user } } = await db.auth.getUser(jwt);
   if (!user) throw new Erro(401, "nao_autenticado");
-  const perfil = ler(await db.from("perfis_termos").select("staff, admin, github_login").eq("id", user.id).maybeSingle());
-  if (!perfil?.staff) throw new Erro(403, "sem_permissao");
+  const perfil = ler(await db.from("perfis_termos").select("staff, admin, portaria, github_login").eq("id", user.id).maybeSingle());
+  if (!perfil?.staff && !perfil?.portaria) throw new Erro(403, "sem_permissao");
 
   const [d] = ler(await db.from("documentos").select("*").eq("id", String(c.documento_id ?? "")).limit(1));
-  if (!d || (d.dono !== user.id && !perfil.admin)) throw new Erro(404, "documento_nao_encontrado");
+  if (!d || (d.dono !== user.id && !(perfil.staff && perfil.admin))) throw new Erro(404, "documento_nao_encontrado");
   const ator = user.email ?? perfil.github_login ?? user.id;
   const audit = async (evento: string, detalhe = {}) =>
     ler(await db.rpc("registrar_auditoria", { p_doc: d.id, p_ator: ator, p_evento: evento, p_detalhe: detalhe, p_ip: ipDe(req) }));

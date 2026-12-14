@@ -14,7 +14,7 @@ const arquivos = readdirSync(mig).filter((x) => x.endsWith(".sql")).sort();
 for (const f of [...arquivos, ...arquivos]) await run(readFileSync(join(mig, f), "utf8")); // 2x: migrations idempotentes
 try {
   await db.query("select 1"); // garante conexao viva
-  await run(readFileSync(join(aqui, "imutabilidade.test.sql"), "utf8"));
+  await run(readFileSync(join(aqui, process.argv[2] ?? "imutabilidade.test.sql"), "utf8"));
   console.log("TESTES SQL OK");
 } catch (e) {
   console.error("FALHA:", e.message);
