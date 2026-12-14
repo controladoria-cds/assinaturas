@@ -1,6 +1,7 @@
 // Carimbo visivel + certificado em PDF (pdf-lib). Texto em WinAnsi (Helvetica): acentos pt-BR ok, resto vira '?'.
 import { PDFDocument, PDFFont, PDFPage, rgb, StandardFonts } from "npm:pdf-lib@1.17.1";
 import { fmtBRT, mascararCpf } from "./regras.ts";
+import { LOGO_CONTROLADORIA, LOGO_SEARA } from "./logos.ts";
 
 export type Marca = {
   ordem: number; nome: string; email: string; cpf: string | null; ip: string | null;
@@ -39,13 +40,20 @@ export async function gerarFinal(original: Uint8Array, doc: DocInfo, marcas: Mar
     const p = paginas[Math.min(Math.max(m.pagina ?? paginas.length, 1), paginas.length) - 1];
     carimbo(p, m, i, doc.codigo_verificacao, f, fb);
   });
-  certificado(pdf, doc, marcas, f, fb);
+  await certificado(pdf, doc, marcas, f, fb);
   return await pdf.save();
 }
 
-function certificado(pdf: PDFDocument, doc: DocInfo, marcas: Marca[], f: PDFFont, fb: PDFFont) {
-  const W = 595, H = 842, E = 50;
-  let p = pdf.addPage([W, H]), y = H - E;
+const VERMELHO = rgb(0.89, 0.02, 0.075), LINHA = rgb(0.85, 0.86, 0.88);
+
+async function certificado(pdf: PDFDocument, doc: DocInfo, marcas: Marca[], f: PDFFont, fb: PDFFont) {
+  const W = 595, H = 842, E = 56;
+  let p = pdf.addPage([W, H]);
+  const seara = await pdf.embedPng(LOGO_SEARA), ctrl = await pdf.embedPng(LOGO_CONTROLADORIA);
+  p.drawImage(seara, { x: E, y: H - 36 - 52, width: 52 * seara.width / seara.height, height: 52 });
+  p.drawImage(ctrl, { x: W - E - 64 * ctrl.width / ctrl.height, y: H - 30 - 64, width: 64 * ctrl.width / ctrl.height, height: 64 });
+  p.drawLine({ start: { x: E, y: H - 104 }, end: { x: W - E, y: H - 104 }, thickness: 1.5, color: VERMELHO });
+  let y = H - 134;
   const linha = (txt: string, o: { size?: number; bold?: boolean; cor?: ReturnType<typeof rgb> } = {}) => {
     const size = o.size ?? 9, font = o.bold ? fb : f, max = W - 2 * E;
     // quebra por largura; palavra maior que a linha (hash) e cortada em pedacos
@@ -66,18 +74,21 @@ function certificado(pdf: PDFDocument, doc: DocInfo, marcas: Marca[], f: PDFFont
     }
     if (atual) emitir(atual);
   };
-  linha("Certificado de assinaturas eletronicas", { size: 16, bold: true }); y -= 6;
+  linha("Certificado de assinaturas eletrônicas", { size: 16, bold: true }); y -= 6;
   linha(`Documento: ${doc.titulo}`, { bold: true });
-  linha(`Codigo de verificacao: ${doc.codigo_verificacao}`);
+  linha(`Código de verificação: ${doc.codigo_verificacao}`);
   linha(`Verifique em: ${doc.url_verificar}`);
   linha("Hash SHA-256 do documento original:");
   linha(doc.hash_sha256, { size: 8, cor: CINZA }); y -= 8;
   for (const m of [...marcas].sort((a, b) => a.ordem - b.ordem)) {
+    if (y < E + 110) { p = pdf.addPage([W, H]); y = H - E; } // bloco do signatario nao se divide
+    p.drawLine({ start: { x: E, y: y + 8 }, end: { x: W - E, y: y + 8 }, thickness: 0.6, color: LINHA });
+    y -= 10;
     linha(m.nome, { bold: true, size: 10 });
     if (mascararCpf(m.cpf)) linha(`CPF: ${mascararCpf(m.cpf)}`);
     linha(`E-mail: ${m.email}`);
-    linha(`Assinado em: ${fmtBRT(m.assinado_em)} (horario de Brasilia)`);
-    linha("Autenticacao: link pessoal enviado ao e-mail do signatario e confirmacao do e-mail digitado por ele.");
+    linha(`Assinado em: ${fmtBRT(m.assinado_em)} (horário de Brasília)`);
+    linha("Autenticação: link pessoal enviado ao e-mail do signatário e confirmação do e-mail digitado por ele.");
     linha(`Hash do documento no ato: ${m.hash_documento}`, { size: 7.5, cor: CINZA });
     y -= 8;
   }

@@ -6,7 +6,13 @@ TT.V = TT.V || {};
   const { h, st, DOC, BOX_W } = TT.u;
   const $ = (s) => document.querySelector(s);
   const TITULO = "Entrega de documentos e encomendas - Portaria";
-  const TERMO = `Eu, {{nome}}, do setor {{setor}}, declaro que recebi em {{data}} o(s) item(ns) abaixo:
+  const DECLARACOES = [
+    "Conferi os itens no ato do recebimento e eles correspondem à descrição acima, salvo o registrado em Ressalvas.",
+    "A partir do recebimento, sou responsável pela guarda ou pelo encaminhamento ao destinatário final.",
+    "Tratarei os documentos e as informações recebidas com sigilo, conforme a Lei nº 13.709/2018 (LGPD).",
+  ];
+  const ABERTURA = "Eu, {{nome}}, do setor {{setor}}, declaro que recebi em {{data}} o(s) item(ns) abaixo:";
+  const TERMO = `${ABERTURA}
 
 Descrição: {{descricao}}
 Quantidade: {{quantidade}}
@@ -14,14 +20,13 @@ Entregue por: {{entregue_por}}
 Ressalvas: {{ressalvas}}
 
 Declaro que:
-1. Conferi os itens no ato do recebimento e eles correspondem à descrição acima, salvo o registrado em Ressalvas.
-2. A partir do recebimento, sou responsável pela guarda ou pelo encaminhamento ao destinatário final.
-3. Tratarei os documentos e as informações recebidas com sigilo, conforme a Lei nº 13.709/2018 (LGPD).
-
-Assinaturas: quem entregou (à esquerda) e quem recebeu (à direita).`;
-  // Carimbos no rodapé do A4 (pontos, origem no canto superior esquerdo). Os limites de 600 caracteres
-  // em descrição e ressalvas mantêm o texto numa página, acima das assinaturas.
-  const Y_ASSINATURA = 742, X_ENVIA = 56, X_RECEBE = 595 - 56 - BOX_W;
+${DECLARACOES.map((d, i) => `${i + 1}. ${d}`).join("\n")}`;
+  const X_ENVIA = 56, X_RECEBE = 595 - 56 - BOX_W; // carimbos; a altura é TT.pdf.Y_ASSINATURA
+  const logo = async (n) => {
+    const r = await fetch(`img/pdf-${n}.png`);
+    if (!r.ok) throw new Error("Não foi possível carregar o logo do termo. Recarregue a página.");
+    return r.arrayBuffer();
+  };
 
   // [name, rótulo, atributos]
   const GRUPOS = [
@@ -88,8 +93,10 @@ Assinaturas: quem entregou (à esquerda) e quem recebeu (à direita).`;
       if (TT.mostrarErros(e, falha)) return;
 
       const data = v.data.split("-").reverse().join("/");
-      const bytes = await TT.pdf.texto(TITULO, texto(v));
-      const carimbo = (x) => ({ cpf: "", pagina: 1, x, y: Y_ASSINATURA });
+      const bytes = await TT.pdf.portaria({ titulo: TITULO, abertura: TT.pdf.preencher(ABERTURA, { ...v, data }).texto, declaracoes: DECLARACOES,
+        itens: [["Descrição", v.descricao], ["Quantidade", v.quantidade], ["Entregue por", v.entregue_por], ["Ressalvas", v.ressalvas]],
+        envia: v.entregue_por, recebe: v.nome, emitido: hoje.split("-").reverse().join("/") }, { seara: await logo("seara"), ctrl: await logo("controladoria") });
+      const carimbo = (x) => ({ cpf: "", pagina: 1, x, y: TT.pdf.Y_ASSINATURA });
       const id = await TT.api.docs.criar({ titulo: `${TITULO} - ${v.nome} - ${data}`, arquivo: new File([bytes], "termo-portaria.pdf", { type: "application/pdf" }),
         ordem: "paralela", prazo: "", tags: ["Portaria"], enviar_para: [envia],
         sigs: [{ nome: v.entregue_por, email: envia, ...carimbo(X_ENVIA) }, { nome: v.nome, email: recebe, ...carimbo(X_RECEBE) }] });
