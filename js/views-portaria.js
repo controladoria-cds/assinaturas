@@ -1,9 +1,11 @@
-// Termos Portaria: formulário de entrega -> PDF do termo -> envio para assinatura de quem recebe.
+// Termos Portaria: termo de entrega preenchido na tela -> PDF -> quem envia e quem recebe assinam.
+// O PDF final volta por e-mail a quem enviou (dono do documento + enviar_para; ver _shared/finalizar.ts).
 window.TT = window.TT || {};
 TT.V = TT.V || {};
 (function (TT) {
-  const { h, st, DOC } = TT.u;
+  const { h, st, DOC, BOX_W } = TT.u;
   const $ = (s) => document.querySelector(s);
+  const TITULO = "Entrega de documentos e encomendas - Portaria";
   const TERMO = `Eu, {{nome}}, do setor {{setor}}, declaro que recebi em {{data}} o(s) item(ns) abaixo:
 
 Descrição: {{descricao}}
@@ -14,69 +16,96 @@ Ressalvas: {{ressalvas}}
 Declaro que:
 1. Conferi os itens no ato do recebimento e eles correspondem à descrição acima, salvo o registrado em Ressalvas.
 2. A partir do recebimento, sou responsável pela guarda ou pelo encaminhamento ao destinatário final.
-3. Tratarei os documentos e as informações recebidas com sigilo, conforme a Lei nº 13.709/2018 (LGPD).`;
+3. Tratarei os documentos e as informações recebidas com sigilo, conforme a Lei nº 13.709/2018 (LGPD).
 
-  // [name, rótulo, atributos do input]
-  const CAMPOS = [
-    ["nome", "Nome de quem recebe", 'maxlength="120"'],
-    ["email", "E-mail de quem recebe", 'type="email" maxlength="160" spellcheck="false"'],
-    ["setor", "Setor", 'maxlength="80"'],
-    ["data", "Data da entrega", 'type="date"'],
-    ["descricao", "Descrição", 'maxlength="1000"'],
-    ["quantidade", "Quantidade", 'type="number" min="1" step="1" inputmode="numeric"'],
-    ["entregue_por", "Entregue por", 'maxlength="120"'],
-    ["ressalvas", "Ressalvas", 'maxlength="1000"'],
+Assinaturas: quem entregou (à esquerda) e quem recebeu (à direita).`;
+  // Carimbos no rodapé do A4 (pontos, origem no canto superior esquerdo). Os limites de 600 caracteres
+  // em descrição e ressalvas mantêm o texto numa página, acima das assinaturas.
+  const Y_ASSINATURA = 742, X_ENVIA = 56, X_RECEBE = 595 - 56 - BOX_W;
+
+  // [name, rótulo, atributos]
+  const GRUPOS = [
+    ["Quem envia", [
+      ["entregue_por", "Entregue por", 'maxlength="120"'],
+      ["email_envia", "E-mail de quem envia", 'type="email" maxlength="160" spellcheck="false"'],
+    ]],
+    ["Quem recebe", [
+      ["nome", "Nome", 'maxlength="120"'],
+      ["email", "E-mail", 'type="email" maxlength="160" spellcheck="false"'],
+      ["setor", "Setor", 'maxlength="80"'],
+    ]],
+    ["Entrega", [
+      ["data", "Data", 'type="date"'],
+      ["descricao", "Descrição", 'maxlength="600"'],
+      ["quantidade", "Quantidade", 'type="number" min="1" step="1" inputmode="numeric"'],
+      ["ressalvas", "Ressalvas", 'maxlength="600"'],
+    ]],
   ];
+  const CAMPOS = GRUPOS.flatMap((g) => g[1]);
 
   TT.V.portaria = async (p, q, el) => {
     TT.titulo("Termos Portaria");
     const d = new Date(); // data local; toISOString() viraria o dia à noite
     const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    el.innerHTML = h`<div class="cabeca"><div><h1>Termos Portaria</h1><p class="sub">Registre a entrega e envie o termo para quem recebeu assinar.</p></div></div>
+    el.innerHTML = h`<div class="cabeca"><div><h1>Termos Portaria</h1><p class="sub">Preencha, confira o termo e envie. Quem entrega e quem recebe assinam.</p></div></div>
       <form id="form-portaria" novalidate autocomplete="off">
         <ul class="msgs" id="erros" role="alert" hidden></ul>
-        <section class="cartao" aria-label="Dados da entrega"><div class="cartao-corpo">
-          ${CAMPOS.map(([n, rot, attr]) => h`<div class="campo"><label for="p-${n}">${rot}</label>${n === "descricao" || n === "ressalvas"
-            ? h`<textarea id="p-${n}" name="${n}" rows="3" required ${TT.u.raw(attr)}></textarea>`
-            : h`<input id="p-${n}" name="${n}" required ${TT.u.raw(attr)}>`}</div>`)}
-        </div></section>
+        <div class="portaria">
+          <div>${GRUPOS.map(([titulo, campos]) => h`<section class="cartao" aria-label="${titulo}"><div class="cartao-cab c-cinza"><h2>${titulo}</h2></div><div class="cartao-corpo">
+            ${campos.map(([n, rot, attr]) => h`<div class="campo"><label for="p-${n}">${rot}</label>${n === "descricao" || n === "ressalvas"
+              ? h`<textarea id="p-${n}" name="${n}" rows="3" required ${TT.u.raw(attr)}></textarea>`
+              : h`<input id="p-${n}" name="${n}" required ${TT.u.raw(attr)}>`}</div>`)}
+          </div></section>`)}</div>
+          <section class="cartao" aria-labelledby="p-titulo"><div class="cartao-cab c-azul"><h2 id="p-titulo">${TITULO}</h2></div><div class="cartao-corpo"><div class="termo" id="p-termo"></div></div></section>
+        </div>
         <div class="acoes"><button class="btn btn-acao" id="p-enviar">Enviar para assinatura</button><a class="btn" href="#/">Cancelar</a></div>
       </form>
       <section id="resultado" aria-live="polite"></section>`.s;
 
     const form = $("#form-portaria"), erros = $("#erros"), res = $("#resultado");
-    const padrao = () => { $("#p-data").value = hoje; $("#p-quantidade").value = "1"; $("#p-ressalvas").value = "Nenhuma"; };
+    const ler = () => Object.fromEntries(CAMPOS.map(([n]) => [n, $(`#p-${n}`).value.trim().replace(/\s+/g, " ")]));
+    const texto = (v) => TT.pdf.preencher(TERMO, Object.fromEntries(Object.entries({ ...v, data: v.data.split("-").reverse().join("/") }).map(([k, x]) => [k, x || "______"]))).texto;
+    const previa = () => { $("#p-termo").textContent = texto(ler()); };
+    const eu = TT.sessao || {};
+    const padrao = () => {
+      $("#p-entregue_por").value = eu.nome || ""; $("#p-email_envia").value = eu.email || "";
+      $("#p-data").value = hoje; $("#p-quantidade").value = "1"; $("#p-ressalvas").value = "Nenhuma";
+      previa();
+    };
     padrao();
-    const sujo = () => ["nome", "email", "setor", "descricao", "entregue_por"].some((n) => $(`#p-${n}`) && $(`#p-${n}`).value.trim());
-    TT.sujo = sujo;
+    form.addEventListener("input", previa);
+    TT.sujo = () => ["nome", "email", "setor", "descricao"].some((n) => $(`#p-${n}`) && $(`#p-${n}`).value.trim());
     const falha = (l) => { erros.hidden = false; erros.innerHTML = l.map((m) => h`<li class="error">${m}</li>`.s).join(""); erros.scrollIntoView({ block: "nearest" }); };
 
     form.addEventListener("submit", TT.acao($("#p-enviar"), async () => {
       erros.hidden = true;
       res.innerHTML = "";
-      const v = Object.fromEntries(CAMPOS.map(([n]) => [n, $(`#p-${n}`).value.trim()]));
+      const v = ler(), envia = v.email_envia.toLowerCase(), recebe = v.email.toLowerCase();
       const e = CAMPOS.filter(([n]) => !v[n]).map(([n, rot]) => [$(`#p-${n}`), `Preencha: ${rot}.`]);
-      if (v.email && !TT.u.emailValido(v.email)) e.push([$("#p-email"), "E-mail inválido."]);
+      for (const n of ["email_envia", "email"]) if (v[n] && !TT.u.emailValido(v[n])) e.push([$(`#p-${n}`), "E-mail inválido."]);
+      if (envia && envia === recebe) e.push([$("#p-email"), "Quem envia e quem recebe precisam de e-mails diferentes."]);
       if (v.quantidade && !/^[1-9]\d*$/.test(v.quantidade)) e.push([$("#p-quantidade"), "Quantidade deve ser um número inteiro, a partir de 1."]);
       if (TT.mostrarErros(e, falha)) return;
 
-      const data = v.data.split("-").reverse().join("/"), email = v.email.toLowerCase();
-      const bytes = await TT.pdf.texto("Termo de entrega de documentos e encomendas", TT.pdf.preencher(TERMO, { ...v, data }).texto);
-      const id = await TT.api.docs.criar({ titulo: `Entrega - ${v.nome} - ${data}`, arquivo: new File([bytes], "termo-portaria.pdf", { type: "application/pdf" }),
-        ordem: "paralela", prazo: "", tags: ["Portaria"], enviar_para: [], sigs: [{ nome: v.nome, cpf: "", email }] });
+      const data = v.data.split("-").reverse().join("/");
+      const bytes = await TT.pdf.texto(TITULO, texto(v));
+      const carimbo = (x) => ({ cpf: "", pagina: 1, x, y: Y_ASSINATURA });
+      const id = await TT.api.docs.criar({ titulo: `${TITULO} - ${v.nome} - ${data}`, arquivo: new File([bytes], "termo-portaria.pdf", { type: "application/pdf" }),
+        ordem: "paralela", prazo: "", tags: ["Portaria"], enviar_para: [envia],
+        sigs: [{ nome: v.entregue_por, email: envia, ...carimbo(X_ENVIA) }, { nome: v.nome, email: recebe, ...carimbo(X_RECEBE) }] });
       // O documento já existe: se o envio falhar, o formulário limpa mesmo assim para não duplicar.
-      let status = "rascunho", link = "", erro = "";
+      let status = "rascunho", links = [], erro = "";
       try {
         const out = await TT.api.fn("enviar", { acao: "enviar", documento_id: id });
         status = "pendente";
-        link = (out.links && out.links[0] && out.links[0].link) || "";
+        links = (out.links || []).filter((l) => l.link);
       } catch (err) { erro = TT.erroAmigavel(err, { servidor: true }); }
       form.reset();
       padrao();
-      res.innerHTML = h`<section class="cartao" aria-label="Termo gerado"><div class="cartao-cab c-azul"><h2>${erro ? "Termo salvo, mas não enviado" : "Enviado para assinatura"}</h2></div><div class="cartao-corpo">
-        <p>${v.nome} (${email}): ${st(DOC, status)}</p>
-        ${erro ? h`<p class="erro">${erro} Abra o documento e envie por lá.</p>` : ""}
-        ${link ? h`<p class="link-copiar"><input readonly name="link" value="${link}" aria-label="Link de assinatura" onfocus="this.select()"><button type="button" class="btn btn-peq" data-copiar="${link}">Copiar</button></p>` : ""}
+      res.innerHTML = h`<section class="cartao" aria-label="Termo gerado"><div class="cartao-cab c-azul"><h2>${erro ? "Termo salvo, mas não enviado" : "Enviado para as duas assinaturas"}</h2></div><div class="cartao-corpo">
+        <p>${st(DOC, status)}</p>
+        ${erro ? h`<p class="erro">${erro} Abra o documento e envie por lá.</p>` : h`<p>O PDF assinado chega em ${envia} depois das duas assinaturas.</p>`}
+        ${links.map((l) => h`<div class="campo"><label>${l.nome}</label><span class="link-copiar"><input readonly name="link" value="${l.link}" aria-label="Link de assinatura de ${l.nome}" onfocus="this.select()"><button type="button" class="btn btn-peq" data-copiar="${l.link}" aria-label="Copiar link de ${l.nome}">Copiar</button><a class="btn btn-peq" href="${l.link}" target="_blank" rel="noopener" aria-label="Assinar como ${l.nome}">Assinar</a></span></div>`)}
         <p><a href="#/documento/${id}">Abrir documento</a></p></div></section>`.s;
       res.scrollIntoView({ block: "nearest" });
     }, (m, err) => falha([TT.erroAmigavel(err, { servidor: true })])));

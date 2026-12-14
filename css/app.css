@@ -316,3 +316,5 @@ html { scroll-padding-bottom: 96px; }
 .rodape-fixo { padding-bottom: env(safe-area-inset-bottom); }
 
 #form-portaria textarea { font-family: inherit; font-size: inherit; }
+.portaria { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+#p-termo { white-space: pre-wrap; overflow-wrap: anywhere; }

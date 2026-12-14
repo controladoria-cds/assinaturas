@@ -16,6 +16,7 @@ window.TT = window.TT || {};
 
   TT.iniciar = async () => {
     try { sessao = await TT.api.init(); } catch (e) { sessao = null; console.error(e); }
+    TT.sessao = sessao;
     const nome = sessao ? sessao.nome || sessao.login || "Usuário" : "";
     $("#usuario-nome").textContent = nome;
     $("#avatar").textContent = nome.slice(0, 2).toUpperCase();
