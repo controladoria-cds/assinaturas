@@ -6,6 +6,7 @@ window.TT = window.TT || {};
   const ROTAS = [
     [/^\/$/, "lista", false, "lista"], [/^\/novo$/, "novo", false, "novo"], [/^\/documento\/([^/]+)$/, "detalhe", false, "lista"],
     [/^\/posicionar\/([^/]+)$/, "posicionar", false, "lista"], [/^\/lote$/, "lote", false, "lote"], [/^\/modelos$/, "modelos", false, "modelos"],
+    [/^\/portaria$/, "portaria", false, "portaria"],
     [/^\/auditoria$/, "auditoria", false, "auditoria"], [/^\/validar$/, "validar", false, "validar"],
     [/^\/verificar\/([^/]+)$/, "verificar", true], [/^\/assinar\/(.+)$/, "assinar", true], [/^\/entrar$/, "entrar", true],
     [/^\/agente$/, "agente", false, "agente"], [/^\/senha$/, "senha", false, "senha"], [/^\/usuarios$/, "usuarios", false, "usuarios"],
@@ -20,7 +21,7 @@ window.TT = window.TT || {};
     $("#avatar").textContent = nome.slice(0, 2).toUpperCase();
     $("#menu-usuarios").hidden = !(sessao && sessao.admin);
     const so = !!(sessao && sessao.consulta); // Consulta: sem criar, lote, modelos nem agente
-    ["#menu-novo", "#menu-lote", "#menu-modelos", "#menu-agente"].forEach((s) => { const e = $(s); if (e) e.hidden = so; });
+    ["#menu-novo", "#menu-lote", "#menu-portaria", "#menu-modelos", "#menu-agente"].forEach((s) => { const e = $(s); if (e) e.hidden = so; });
   };
 
   // Depois do login: senha provisória -> trocar; com acesso -> rota pedida; sem acesso -> tela de entrar (aguardando).
@@ -49,7 +50,7 @@ window.TT = window.TT || {};
     if (nome && !publica && !sessao) { TT.guardarVolta(bruto); location.hash = "#/entrar"; return; }
     if (sessao && nome && nome !== "senha" && sessao.trocar && !publica) { TT.guardarVolta(bruto); location.hash = "#/senha"; return; } // senha provisória
     if (nome && !publica && nome !== "senha" && !sessao.acesso) { location.hash = "#/entrar"; return; } // entrar mostra "aguardando liberação"
-    if (sessao && sessao.consulta && ["novo", "posicionar", "lote", "modelos", "agente"].includes(nome)) { location.hash = "#/"; return; }
+    if (sessao && sessao.consulta && ["novo", "posicionar", "lote", "portaria", "modelos", "agente"].includes(nome)) { location.hash = "#/"; return; }
     if (nome === "usuarios" && !sessao.admin) { location.hash = "#/"; return; }
     if (nome === "entrar" && sessao && sessao.acesso) { sessao.trocar ? (location.hash = "#/senha") : TT.voltar(); return; }
     $("#shell").hidden = publica;

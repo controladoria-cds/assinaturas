@@ -26,5 +26,5 @@ Front estático (HTML + JS clássico, sem build, sem CDN) + Supabase (Postgres, 
 - Repo público na org `controladoria-cds`; Settings > Pages > Deploy from branch `main` / raiz. Hash router: não precisa de regra de rewrite.
 
 ## Mapa
-- `index.html` casca (menu, barra, ícones SVG) · `css/app.css` (B4 portado) + `css/spa.css` · `js/app.js` router/guarda · `js/api.js` Supabase · `js/mock.js` demo · `js/views-*.js` telas · `js/posicionar.js` (adaptado: `TT.posicionar()`) · `vendor/` supabase-js, pdf-lib, pdfjs.
+- `index.html` casca (menu, barra, ícones SVG) · `css/app.css` (B4 portado) + `css/spa.css` · `js/app.js` router/guarda · `js/api.js` Supabase · `js/mock.js` demo · `js/views-*.js` telas (`views-portaria.js`: aba Termos Portaria) · `js/posicionar.js` (adaptado: `TT.posicionar()`) · `vendor/` supabase-js, pdf-lib, pdfjs.
 - Posições de assinatura: o posicionador guarda fração da página; o front converte para pontos PDF (origem embaixo-esquerda, caixa 166x41) ao gravar em `signatarios.pagina/x/y`.
