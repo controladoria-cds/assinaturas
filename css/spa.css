@@ -17,6 +17,9 @@ body.publico .pub-topo { position: static; }
 /* diálogo (no lugar de confirm/prompt) */
 .dialogo { border: 1px solid var(--linha); border-radius: var(--raio-cartao); padding: 20px; width: min(440px, calc(100% - 32px)); color: var(--tinta); background: var(--cartao); }
 .dialogo::backdrop { background: rgba(0, 0, 0, .5); }
+.dialogo.previa { width: min(760px, calc(100% - 24px)); max-width: none; padding: 16px; }
+.dialogo.previa .previa-folha { max-height: 72vh; overflow: auto; border: 1px solid var(--linha); }
+.dialogo.previa canvas { display: block; width: 100%; height: auto; }
 .dialogo h2 { margin: 0 0 8px; }
 .dialogo .acoes { justify-content: flex-end; margin-top: 16px; }
 .linha-cab { display: grid; grid-template-columns: 2fr 1fr 2fr; gap: 8px; font-size: 13px; font-weight: 500; color: var(--tinta-2); }

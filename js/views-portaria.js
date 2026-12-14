@@ -64,7 +64,7 @@ ${DECLARACOES.map((d, i) => `${i + 1}. ${d}`).join("\n")}`;
           </div></section>`)}</div>
           <section class="cartao" aria-labelledby="p-titulo"><div class="cartao-cab c-azul"><h2 id="p-titulo">${TITULO}</h2></div><div class="cartao-corpo"><div class="termo" id="p-termo"></div></div></section>
         </div>
-        <div class="acoes"><button class="btn btn-acao" id="p-enviar">Enviar para assinatura</button>${eu.portaria ? "" : h`<a class="btn" href="#/">Cancelar</a>`}</div>
+        <div class="acoes"><button class="btn btn-acao" id="p-enviar">Enviar para assinatura</button><button type="button" class="btn" id="p-ver">Prévia</button>${eu.portaria ? "" : h`<a class="btn" href="#/">Cancelar</a>`}</div>
       </form>
       <section id="resultado" aria-live="polite"></section>`.s;
 
@@ -82,6 +82,41 @@ ${DECLARACOES.map((d, i) => `${i + 1}. ${d}`).join("\n")}`;
     TT.sujo = () => ["nome", "email", "setor", "descricao"].some((n) => $(`#p-${n}`) && $(`#p-${n}`).value.trim());
     const falha = (l) => { erros.hidden = false; erros.innerHTML = l.map((m) => h`<li class="error">${m}</li>`.s).join(""); erros.scrollIntoView({ block: "nearest" }); };
 
+    // Mesmo PDF na prévia e no envio; na prévia os campos vazios saem como "______".
+    const gerar = async (v) => {
+      const x = Object.fromEntries(Object.entries(v).map(([k, t]) => [k, t || "______"]));
+      const data = v.data ? v.data.split("-").reverse().join("/") : "______";
+      return TT.pdf.portaria({ titulo: TITULO, abertura: TT.pdf.preencher(ABERTURA, { ...x, data }).texto, declaracoes: DECLARACOES,
+        itens: [["Descrição", x.descricao], ["Quantidade", x.quantidade], ["Entregue por", x.entregue_por], ["Ressalvas", x.ressalvas]],
+        envia: x.entregue_por, recebe: x.nome, emitido: hoje.split("-").reverse().join("/") }, { seara: await logo("seara"), ctrl: await logo("controladoria") });
+    };
+
+    // Desenha com pdf.js (o visualizador de PDF do navegador nem sempre abre dentro da janela; no celular não abre).
+    $("#p-ver").addEventListener("click", TT.acao($("#p-ver"), async () => {
+      erros.hidden = true;
+      const bytes = await gerar(ler());
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      const pdfjs = await import(new URL("vendor/pdfjs/pdf.min.mjs", document.baseURI).href);
+      pdfjs.GlobalWorkerOptions.workerSrc = "vendor/pdfjs/pdf.worker.min.mjs";
+      const pagina = await (await pdfjs.getDocument({ data: bytes }).promise).getPage(1);
+      const vista = pagina.getViewport({ scale: 2 });
+      const tela = document.createElement("canvas");
+      tela.width = vista.width;
+      tela.height = vista.height;
+      tela.setAttribute("role", "img");
+      tela.setAttribute("aria-label", "Prévia da página do termo: " + texto(ler()));
+      await pagina.render({ canvasContext: tela.getContext("2d"), viewport: vista }).promise;
+      const dlg = document.createElement("dialog");
+      dlg.className = "dialogo previa";
+      dlg.setAttribute("aria-labelledby", "pv-t");
+      dlg.innerHTML = h`<form method="dialog"><h2 id="pv-t">Prévia do termo</h2><div class="previa-folha" tabindex="0"></div>
+        <div class="acoes"><a class="btn" href="${url}" download="previa-termo-portaria.pdf">Baixar PDF</a><button class="btn btn-acao">Fechar</button></div></form>`.s;
+      dlg.querySelector(".previa-folha").append(tela);
+      dlg.addEventListener("close", () => { dlg.remove(); URL.revokeObjectURL(url); });
+      document.body.append(dlg);
+      dlg.showModal();
+    }, (m) => falha([m])));
+
     form.addEventListener("submit", TT.acao($("#p-enviar"), async () => {
       erros.hidden = true;
       res.innerHTML = "";
@@ -93,9 +128,7 @@ ${DECLARACOES.map((d, i) => `${i + 1}. ${d}`).join("\n")}`;
       if (TT.mostrarErros(e, falha)) return;
 
       const data = v.data.split("-").reverse().join("/");
-      const bytes = await TT.pdf.portaria({ titulo: TITULO, abertura: TT.pdf.preencher(ABERTURA, { ...v, data }).texto, declaracoes: DECLARACOES,
-        itens: [["Descrição", v.descricao], ["Quantidade", v.quantidade], ["Entregue por", v.entregue_por], ["Ressalvas", v.ressalvas]],
-        envia: v.entregue_por, recebe: v.nome, emitido: hoje.split("-").reverse().join("/") }, { seara: await logo("seara"), ctrl: await logo("controladoria") });
+      const bytes = await gerar(v);
       const carimbo = (x) => ({ cpf: "", pagina: 1, x, y: TT.pdf.Y_ASSINATURA });
       const id = await TT.api.docs.criar({ titulo: `${TITULO} - ${v.nome} - ${data}`, arquivo: new File([bytes], "termo-portaria.pdf", { type: "application/pdf" }),
         ordem: "paralela", prazo: "", tags: ["Portaria"], enviar_para: [envia],
