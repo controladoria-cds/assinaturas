@@ -2,7 +2,7 @@ importScripts('atualizar.js');
 // Faz as chamadas da fila (o CSP do Outlook bloqueia o Supabase na pagina). A chave fica so em chrome.storage.local.
 const URL_FILA = 'https://yegeicxbztlgkxlugcim.supabase.co/functions/v1/fila';
 
-const PADROES = ['https://outlook.cloud.microsoft/mail/*', 'https://outlook.office.com/mail/*', 'https://outlook.office365.com/mail/*'];
+const PADROES = ['https://outlook.cloud.microsoft/mail/*', 'https://outlook.office.com/mail/*', 'https://outlook.office365.com/mail/*', 'https://email.seara.com.br/owa/*'];
 
 async function chamar(corpo, chave) {
   try {
@@ -25,7 +25,7 @@ async function checar() {
   if (!chave) return;
   const r = await chamar({ acao: 'listar' }, chave);
   if (r.status !== 200 || !r.json || !(r.json.itens || []).length) return;
-  const t = await chrome.tabs.create({ url: owaOrigem + '/mail/', active: false });
+  const t = await chrome.tabs.create({ url: owaOrigem + (owaOrigem.endsWith('/owa') ? '/#path=/mail' : '/mail/'), active: false });
   await chrome.storage.session.set({ tabCriada: t.id, viva: false });
   await chrome.storage.local.set({ abertaEm: Date.now() });
 }

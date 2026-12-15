@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Termos - Agente Outlook",
-  "version": "1.6.11",
+  "version": "1.6.12",
   "description": "Envia sozinho os e-mails do app Assinaturas (convites, copias e documento assinado) pelo Outlook web.",
   "permissions": [
     "storage",
@@ -14,7 +14,8 @@
     "https://controladoria-cds.github.io/*",
     "https://outlook.cloud.microsoft/*",
     "https://outlook.office.com/*",
-    "https://outlook.office365.com/*"
+    "https://outlook.office365.com/*",
+    "https://email.seara.com.br/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -24,7 +25,8 @@
       "matches": [
         "https://outlook.cloud.microsoft/mail/*",
         "https://outlook.office.com/mail/*",
-        "https://outlook.office365.com/mail/*"
+        "https://outlook.office365.com/mail/*",
+        "https://email.seara.com.br/owa/*"
       ],
       "js": [
         "content.js"

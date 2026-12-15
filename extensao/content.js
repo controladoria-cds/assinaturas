@@ -1,11 +1,12 @@
 (() => {
-  if (!/^\/mail\//.test(location.pathname) || /deeplink/.test(location.pathname) || window.top !== window) return;
+  const OWA = /^\/owa\//.test(location.pathname), BASE = OWA ? '/owa' : '';   // email.seara.com.br (Exchange local) fica em /owa/
+  if (!(OWA || /^\/mail\//.test(location.pathname)) || /deeplink/.test(location.pathname) || /action\/compose/.test(location.search + location.hash) || window.top !== window) return;
   const eu = Symbol(); window.__ttAg = eu;   // a instancia mais nova vence (reinjecao depois de atualizar a extensao); as antigas param
   const INTERVALO_MS = 5000;
   let avisou = false, ocupado = false, precisaClique = false, modo = 'iframe', frame = null, popup = null, parado = false;
   let ultimo = Date.now();
   const enviados = new Set();
-  chrome.storage.local.set({ owaOrigem: location.origin });
+  chrome.storage.local.set({ owaOrigem: location.origin + BASE });
   // Espera pelo service worker: timers de abas em segundo plano sao freados pelo navegador (ate 1 min por espera).
   const esperar = (ms) => chrome.runtime.sendMessage({ tipo: 'dormir', ms }).catch(() => new Promise((r) => setTimeout(r, ms)));
   const ate = async (fn, ms) => { const fim = Date.now() + ms; while (Date.now() < fim) { try { const v = fn(); if (v) return v; } catch (e) {} await esperar(300); } return null; };
@@ -67,7 +68,7 @@
   // true = enviado e confirmado; false = cliquei em Enviar mas nao confirmei; lanca = falhou ANTES de clicar.
   const enviarUI = async (m) => {
     const para = String(m.para).split(/[;,]/).map((s) => s.trim()).filter(Boolean).join(';');
-    const url = location.origin + '/mail/deeplink/compose?to=' + encodeURIComponent(para) + '&subject=' + encodeURIComponent(m.assunto) + '&body=' + encodeURIComponent(m.corpo);   // o link de redacao so aceita texto puro; o HTML entra depois, direto no editor
+    const url = location.origin + (OWA ? '/owa/?path=/mail/action/compose&to=' : '/mail/deeplink/compose?to=') + encodeURIComponent(para) + '&subject=' + encodeURIComponent(m.assunto) + '&body=' + encodeURIComponent(m.corpo);   // o link de redacao so aceita texto puro; o HTML entra depois, direto no editor
     if (url.length > 7500) throw new Error('Mensagem longa demais para o link de redacao');
     const w = janela();
     w.location.replace('about:blank'); await esperar(500); w.location.replace(url);
