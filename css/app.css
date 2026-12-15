@@ -318,3 +318,16 @@ html { scroll-padding-bottom: 96px; }
 #form-portaria textarea { font-family: inherit; font-size: inherit; }
 .portaria { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
 #p-termo { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* desktop: menu recolhido em trilho de ícones; abre ao passar o mouse ou ao focar pelo teclado (sobrepõe o conteúdo, que não se mexe) */
+@media (min-width: 900px) {
+  :root { --larg-menu: 72px; }
+  .barra-menu { display: none; }
+  .menu { overflow-x: hidden; transition: width .15s ease-out; }
+  .menu:hover, .menu:has(:focus-visible) { width: 220px; }
+  .menu:not(:hover):not(:has(:focus-visible)) :is(.marca span, .menu-novo, li a) { font-size: 0; }
+  .menu:not(:hover):not(:has(:focus-visible)) .marca { padding-left: 14px; }
+  .menu:not(:hover):not(:has(:focus-visible)) li a { padding-left: 24px; }
+  .menu:not(:hover):not(:has(:focus-visible)) .menu-novo { margin-inline: 12px; }
+  .menu:not(:hover):not(:has(:focus-visible)) .menu-grupo { font-size: 0; min-height: 0; height: 1px; margin: 12px 16px; padding: 0; background: var(--lateral-2); }
+}
