@@ -153,7 +153,7 @@ TT.V = TT.V || {};
 
   // ---------- detalhe ----------
   const copiavel = (txt, quem) => h`<span class="link-copiar"><input readonly name="link" autocomplete="off" spellcheck="false" value="${txt}" aria-label="Link de assinatura de ${quem}" onfocus="this.select()"><button type="button" class="btn btn-peq" data-copiar="${txt}" aria-label="Copiar link de ${quem}">Copiar</button></span>`;
-  const soLe = () => !!(api().usuario() || {}).consulta;
+  const soLe = () => { const u = api().usuario() || {}; return !!(u.consulta || u.portaria); }; // Consulta e Portaria so leem
   TT.V.detalhe = async (p, q, el, links) => {
     const id = p[0];
     mostrar(el, h`<p class="ajuda" role="status" aria-live="polite">Carregando…</p>`);
@@ -161,7 +161,7 @@ TT.V = TT.V || {};
     TT.titulo(d.titulo);
     const nome = (sid) => (sigs.find((s) => s.id === sid) || {}).nome || "";
     const aba = ABAS.find((a) => a[2].includes(d.status))[0];
-    const eu = api().usuario() || {}, pode = !eu.consulta && (eu.admin || !d.dono || d.dono === eu.id); // Consulta e documentos de outros donos: so leitura
+    const eu = api().usuario() || {}, pode = !eu.consulta && !eu.portaria && (eu.admin || !d.dono || d.dono === eu.id); // Consulta e documentos de outros donos: so leitura
     const motivo = (eventos.find((e) => e.evento === "recusado") || { detalhe: {} }).detalhe.motivo;
     mostrar(el, h`<div class="cabeca"><h1>${d.titulo}</h1>${st(DOC, d.status)}</div>
       <p class="ajuda doc-resumo">${d.prazo ? "Prazo: " + dd(d.prazo) + ". " : ""}${d.ordem === "sequencial" ? "Assinatura em ordem." : "Assinatura em paralelo."}

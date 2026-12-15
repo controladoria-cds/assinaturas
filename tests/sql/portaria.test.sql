@@ -39,3 +39,16 @@ do $$ declare n int; begin
   if n <> 0 then raise exception 'FALHOU: portaria apagou PDF enviado'; end if;
 end $$;
 reset role;
+-- Historico: portaria ve documentos de OUTRO usuario portaria (e o PDF), mas nao os de staff.
+insert into auth.users (id, raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000e', '{"user_name":"porta2"}');
+update perfis_termos set portaria = true where id = '00000000-0000-0000-0000-00000000000e';
+insert into documentos (id, dono, titulo, arquivo_path, hash_sha256, ordem) values ('10000000-0000-0000-0000-00000000000e', '00000000-0000-0000-0000-00000000000e', 'Q', 'e/1.pdf', repeat('f', 64), 'paralela');
+insert into storage.objects (bucket_id, name) values ('termos', 'e/1.pdf');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false), set_config('request.jwt.claim.role', 'authenticated', false);
+set role authenticated;
+do $$ begin
+  if (select count(*) from documentos) <> 2 then raise exception 'FALHOU: portaria nao ve documento de outra portaria (ou ve o de staff)'; end if;
+  if (select count(*) from storage.objects where name = 'e/1.pdf') <> 1 then raise exception 'FALHOU: portaria nao le PDF de outra portaria'; end if;
+  if (select count(*) from documentos where dono = '00000000-0000-0000-0000-00000000000a') <> 0 then raise exception 'FALHOU: portaria ve documento de staff'; end if;
+end $$;
+reset role;

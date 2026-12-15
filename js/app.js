@@ -23,10 +23,10 @@ window.TT = window.TT || {};
     $("#menu-usuarios").hidden = !(sessao && sessao.admin);
     const so = !!(sessao && sessao.consulta); // Consulta: sem criar, lote, modelos nem agente
     ["#menu-novo", "#menu-lote", "#menu-portaria", "#menu-modelos", "#menu-agente"].forEach((s) => { const e = $(s); if (e) e.hidden = so; });
-    // Portaria: o menu fica so com Termos Portaria e Agente de e-mail.
+    // Portaria: o menu fica so com Documentos (leitura), Termos Portaria e Agente de e-mail.
     const porta = !!(sessao && sessao.portaria);
     document.querySelectorAll("#menu li, #menu-novo").forEach((e) => {
-      if (["menu-portaria", "menu-agente"].includes(e.id)) return;
+      if (["menu-docs", "menu-portaria", "menu-agente"].includes(e.id)) return;
       if (porta) e.hidden = true; else if (!["menu-novo", "menu-lote", "menu-modelos", "menu-usuarios"].includes(e.id)) e.hidden = false;
     });
     if (porta) $("#menu-adm").open = true;
@@ -59,7 +59,7 @@ window.TT = window.TT || {};
     if (sessao && nome && nome !== "senha" && sessao.trocar && !publica) { TT.guardarVolta(bruto); location.hash = "#/senha"; return; } // senha provisória
     if (nome && !publica && nome !== "senha" && !sessao.acesso) { location.hash = "#/entrar"; return; } // entrar mostra "aguardando liberação"
     if (sessao && sessao.consulta && ["novo", "posicionar", "lote", "portaria", "modelos", "agente"].includes(nome)) { location.hash = "#/"; return; }
-    if (sessao && sessao.portaria && nome && !publica && !["portaria", "agente", "senha", "entrar"].includes(nome)) { location.hash = "#/portaria"; return; }
+    if (sessao && sessao.portaria && nome && !publica && !["lista", "detalhe", "portaria", "agente", "senha", "entrar"].includes(nome)) { location.hash = "#/portaria"; return; }
     if (nome === "usuarios" && !sessao.admin) { location.hash = "#/"; return; }
     if (nome === "entrar" && sessao && sessao.acesso) { sessao.trocar ? (location.hash = "#/senha") : TT.voltar(); return; }
     $("#shell").hidden = publica;
